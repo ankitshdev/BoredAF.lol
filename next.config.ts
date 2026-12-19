@@ -27,6 +27,9 @@ function devOrigins(): string[] {
 }
 
 const nextConfig: NextConfig = {
+  // Optional build output directory override (used by scripts/payments-e2e.mjs
+  // so its throwaway dev server doesn't share .next with a running `npm run dev`).
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   allowedDevOrigins: devOrigins(),
   // Cache Components and Partial Prefetching are disabled because
   // @opennextjs/cloudflare does not support them on Workers yet: the

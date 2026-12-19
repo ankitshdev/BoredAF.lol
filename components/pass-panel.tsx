@@ -6,6 +6,7 @@ import { useAppState } from "@/components/providers";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
+import { getSupabase } from "@/lib/supabase";
 import { STICKER_PACKS } from "@/lib/stickers";
 import {
   FREE_COSMETICS,
@@ -66,15 +67,17 @@ const optionClass = (selected: boolean) =>
     : "border-ink/15 bg-paper text-ink-soft hover:border-ink/40 hover:text-ink");
 
 export function PassPanel() {
-  const { pass, activateDevPass, setCosmetics, accountEmail } = useAppState();
+  const { pass, activateDevPass, setCosmetics, accountEmail, refreshPass } =
+    useAppState();
   const [busy, setBusy] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const active = pass?.active === true;
   const cosmetics = pass?.cosmetics ?? FREE_COSMETICS;
 
   const handleActivate = async () => {
-    if (busy) return;
+    if (busy || checkoutBusy) return;
     setBusy(true);
     setError(null);
     try {
@@ -83,6 +86,53 @@ export function PassPanel() {
       setError(friendlyError(err, "Could not activate the pass."));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleBuyPass = async () => {
+    if (checkoutBusy || busy) return;
+    setCheckoutBusy(true);
+    setError(null);
+    try {
+      const supabase = getSupabase();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error("Sign in or create an account to get a Weekly Pass.");
+      }
+      const res = await fetch("/api/payments/checkout", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      let body: { checkout_url?: unknown; message?: unknown } | null = null;
+      try {
+        body = (await res.json()) as typeof body;
+      } catch {
+        body = null;
+      }
+      if (!res.ok) {
+        if (res.status === 409) await refreshPass();
+        throw new Error(
+          typeof body?.message === "string" && body.message
+            ? body.message
+            : "Could not open checkout. Please try again."
+        );
+      }
+      if (typeof body?.checkout_url !== "string" || !body.checkout_url) {
+        throw new Error("Checkout did not return a payment link. Please try again.");
+      }
+      // Navigate to Dodo Payments hosted checkout. On success Dodo returns
+      // to /pass/return and its signed webhook activates the pass.
+      window.location.assign(body.checkout_url);
+    } catch (err) {
+      setError(
+        friendlyError(
+          err instanceof Error ? err : new Error("Could not open checkout."),
+          "Could not open checkout. Please try again."
+        )
+      );
+      setCheckoutBusy(false);
     }
   };
 
@@ -253,11 +303,31 @@ export function PassPanel() {
             ))}
           </ul>
 
-          {pass.dev_activation_available ? (
+          {pass.checkout_available && (
             <div className="mt-4 flex flex-col gap-2">
               <Button
                 className="w-full"
+                loading={checkoutBusy}
+                disabled={busy}
+                onClick={() => void handleBuyPass()}
+              >
+                {!checkoutBusy && <Crown size={15} />}
+                Get Weekly Pass
+              </Button>
+              <p className="text-[11px] leading-relaxed text-ink-soft/80">
+                One-time payment for 7 days. Secure checkout by Dodo Payments
+                opens in this window; UPI, cards and wallets supported.
+              </p>
+            </div>
+          )}
+
+          {pass.dev_activation_available && (
+            <div className="mt-4 flex flex-col gap-2">
+              <Button
+                variant={pass.checkout_available ? "secondary" : "primary"}
+                className="w-full"
                 loading={busy}
+                disabled={checkoutBusy}
                 onClick={() => void handleActivate()}
               >
                 {!busy && <Crown size={15} />}
@@ -268,7 +338,9 @@ export function PassPanel() {
                 only while the server&apos;s dev switch is on.
               </p>
             </div>
-          ) : (
+          )}
+
+          {!pass.checkout_available && !pass.dev_activation_available && (
             <p className="mt-3 rounded-xl border-2 border-dashed border-ink/15 bg-paper px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
               Pass checkout opens soon. Until then a Weekly Pass can be granted
               to this account server-side.

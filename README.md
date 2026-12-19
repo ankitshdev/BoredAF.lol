@@ -15,7 +15,7 @@ Stack: Next.js 16 (App Router, TypeScript, Tailwind CSS v4, Lucide icons, MapLib
 
 ## Free vs Weekly Pass
 
-BoredAF's free tier stays generous and needs no account. The one-time **Weekly Pass** sells convenience, visibility and self-expression — never basic access, matching or safety. The v1 pass backend, perks and UI are implemented; payment checkout (Stripe) is not wired yet, so passes are currently activated through local development tools or server-side admin grants (see status note below).
+BoredAF's free tier stays generous and needs no account. The one-time **Weekly Pass** sells convenience, visibility and self-expression — never basic access, matching or safety. The v1 pass backend, perks, UI and **Dodo Payments** hosted checkout + verified webhook are implemented. Checkout is switched on per deployment with server-side secrets plus the `app_settings.pass_checkout_enabled` flag; until then passes can be activated through local development tools or server-side admin grants (see status note below).
 
 ### Free (no account needed)
 
@@ -30,7 +30,7 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 | Region labels | Coarse city/country label from obfuscated coordinates when location is on |
 | Safety | Report, block, end chat, location obfuscation, privacy & safety page — **always free** |
 
-### Weekly Pass v1 (one-time 7 days; checkout not wired yet)
+### Weekly Pass v1 (one-time 7 days; Dodo Payments checkout)
 
 | Perk | What the pass unlocks | Status |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 
 **Not sold:** exact location or distance precision (stalking risk), removing message/request rate limits (spam/harassment risk), server-side longer message retention (the other person didn't consent), forced top ranking/fake boosted slots (pay-to-win + no fake activity), or any safety feature.
 
-**Pricing (planned):** India ₹79–₹99 one-time weekly pass (₹249–₹299 monthly later); global $1.99–$2.99 one-time weekly pass ($6.99–$7.99 monthly later). Payments via Stripe Checkout (cards, Apple/Google Pay, UPI in India). Start with a one-time 7-day pass rather than an auto-renewing subscription.
+**Pricing (planned):** India ₹79–₹99 one-time weekly pass (₹249–₹299 monthly later); global $1.99–$2.99 one-time weekly pass ($6.99–$7.99 monthly later). Payments run through **Dodo Payments** hosted Checkout as Merchant of Record (cards, wallets and UPI where available). Start with a one-time 7-day pass rather than an auto-renewing subscription. Actual prices/currencies live on the Dodo product (optionally with Dodo Localized Pricing), not hard-coded in the app.
 
 ### Accounts & pass recovery (how it fits)
 
@@ -56,10 +56,11 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 - **Buying a pass:** the user creates an account first (email + password or Google). Email sign-up calls `updateUser({ email, password })` on the current anonymous user; Google sign-up uses `linkIdentity` — both keep the same `auth.uid`, so the existing session row, nickname, blocks and reports are preserved.
 - **Switching browser/device:** sign in with the same account (email + password, or Google) and the permanent `auth.uid` — and therefore the pass — is restored. Clearing site data on an *anonymous* free session still creates a new anonymous identity.
 - **Email confirmation & password reset:** the account dialog supports confirmation messaging and a “Forgot password?” flow delivered via Supabase Auth email links.
-- **Pass backend (built):** `public.passes` (`plan = 'weekly'`, `granted_at`, `expires_at`, `source` in `dev/admin/stripe/promo`, unique `stripe_session_id`) with RLS read-own and no client writes; `public.user_cosmetics` with RLS read-own and no client writes; server-only `public.app_settings`. Perks are computed from `expires_at > now()`: wider radius, 2× Say Hi limits/expiry, 180 s chat idle timeout when either side has a pass, pass badges, and cosmetics masked back to defaults the moment a pass expires. Cosmetic preferences are kept but only effective while a pass is active.
-- **Activation without Stripe yet:** production defaults `app_settings.allow_dev_pass_activation` to `false`; accounts can then only be granted passes server-side with the `service_role`-only `grant_weekly_pass(user_id, days, source)` RPC (which extends from `max(now(), existing expiry)`). Local development's `supabase/seed.sql` flips the dev flag to `true`, exposing `activate_dev_pass()` to non-anonymous accounts (and `expire_dev_pass()` to test expiry). Stripe Checkout + a verified webhook route remain to be built later; keep the dev flag `false` in production.
+- **Pass backend (built):** `public.passes` (`plan = 'weekly'`, `granted_at`, `expires_at`, `source` in `dev/admin/stripe/promo/dodo`, unique `stripe_session_id`) with RLS read-own and no client writes; `public.pass_payments` (server-only; one row per fulfilled Dodo payment, unique `provider_payment_id`, amount/currency/day metadata) with RLS enabled and no client grants; `public.user_cosmetics` with RLS read-own and no client writes; server-only `public.app_settings`. Perks are computed from `expires_at > now()`: wider radius, 2× Say Hi limits/expiry, 180 s chat idle timeout when either side has a pass, pass badges, and cosmetics masked back to defaults the moment a pass expires. Cosmetic preferences are kept but only effective while a pass is active.
+- **Paid activation via Dodo Payments (built):** the account dialog shows **Get Weekly Pass** when `get_my_pass()` reports `checkout_available` (driven by `app_settings.pass_checkout_enabled`, production default `false`; the checkout API also returns 503 while the flag is off or secrets are missing). The signed-in, non-anonymous buyer calls `POST /api/payments/checkout`, which creates a Dodo hosted Checkout Session carrying the buyer's `user_id` in metadata and redirects the browser to it. Dodo sends `payment.succeeded` to `POST /api/payments/webhook`; the route verifies the Standard Webhooks HMAC-SHA256 signature over the raw body, checks the Weekly Pass product and `metadata.user_id`, then calls the `service_role`-only `fulfill_dodo_pass(...)` RPC to record the payment once and grant/extend 7 days of pass access. Retries and replays are idempotent by `provider_payment_id`; the buyer lands on `/pass/return`, which polls for activation. `/api/payments/checkout` refuses anonymous accounts (403), accounts with an active pass (409), and requests while `pass_checkout_enabled` is off (503), and requires the server-only `SUPABASE_SERVICE_ROLE_KEY` plus Dodo secrets. The browser never sees the service role or Dodo keys.
+- **Dev/promo activation:** production defaults `app_settings.allow_dev_pass_activation` to `false`; accounts can then only be granted passes through the `service_role`-only `grant_weekly_pass(user_id, days, source)` RPC (which extends from `max(now(), existing expiry)`). Local development's `supabase/seed.sql` flips the dev flag to `true`, exposing `activate_dev_pass()` to non-anonymous accounts (and `expire_dev_pass()` to test expiry). Keep both `allow_dev_pass_activation` and `pass_checkout_enabled` `false` in production until checkout is ready to launch.
 
-**Current implementation status:** email + password signup/sign-in, anonymous-to-account upgrade, Google OAuth, sign-out, password reset, the Weekly Pass v1 schema/RLS/Functions, pass perks across Nearby/Say Hi/Chat, cosmetics, account-dialog pass UI and region hop are implemented and covered by `scripts/backend-e2e.mjs`. Stripe Checkout/webhook and paid pricing are **not yet implemented**.
+**Current implementation status:** email + password signup/sign-in, anonymous-to-account upgrade, Google OAuth, sign-out, password reset, the Weekly Pass v1 schema/RLS/functions, pass perks across Nearby/Say Hi/Chat, cosmetics, account-dialog pass UI, Region hop, Dodo Payments checkout API, signed webhook fulfillment and the `/pass/return` page are implemented. Coverage: `scripts/backend-e2e.mjs` (86 checks), `scripts/payments-e2e.mjs` (28 checks against a local mock Dodo API) and `scripts/ui-smoke.mjs` (browser smoke). **Paid checkout is off by default** — production needs Dodo test/live credentials (product, API key, webhook secret), Worker secrets and `pass_checkout_enabled` enabled (see deployment section).
 
 ---
 
@@ -103,7 +104,21 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<local anon key>
 ```
 
-That's all. The map uses free OpenFreeMap vector tiles with **no API key and no signup**; attribution is kept on the map. Only the **anon / publishable** key belongs here. The `service_role` key must never be placed in a `NEXT_PUBLIC_*` variable or anywhere in the browser bundle.
+That's all for free chat, map, chat and the local dev pass button. The map uses free OpenFreeMap vector tiles with **no API key and no signup**; attribution is kept on the map. Only the **anon / publishable** key belongs in `NEXT_PUBLIC_*`. The `service_role` key must never be placed in a `NEXT_PUBLIC_*` variable or anywhere in the browser bundle.
+
+To test the real checkout routes locally against Dodo test mode (not required for `npm run test:payments`, which uses a mock Dodo API), add server-only values to `.env.local` and set `pass_checkout_enabled` to `true` in local Supabase:
+
+```env
+DODO_PAYMENTS_API_KEY=dodo_test_...
+DODO_PAYMENTS_PRODUCT_ID=pdt_...
+DODO_PAYMENTS_WEBHOOK_KEY=whsec_...
+SUPABASE_SERVICE_ROLE_KEY=<local service_role key from `supabase status`>
+# optional: DODO_PAYMENTS_ENVIRONMENT=test_mode | live_mode
+# optional: DODO_PAYMENTS_API_URL (override API base URL)
+# optional: SITE_URL=http://localhost:3000 (pins checkout return/cancel URLs)
+```
+
+These are read only by server route handlers (`app/api/payments/*`). `DODO_PAYMENTS_ENVIRONMENT` defaults to `test_mode` unless the key starts with `dodo_live_` or the override says `live_mode`. `.env*` and `.dev.vars*` are gitignored; never commit them.
 
 ### 3. Run the app
 
@@ -129,6 +144,16 @@ node scripts/backend-e2e.mjs
 ```
 
 The script creates throwaway anonymous users and (for the Weekly Pass section) upgrades one to a throwaway email account, then runs 86 checks across the full backend and security model: session setup, nickname/age validation, location obfuscation, discovery visibility rules, RLS denials (raw locations, non-member messages and requests, passes/cosmetics/settings), chat request → accept, messaging, ending conversations, atomic random matchmaking, blocking and reporting, plus Weekly Pass activation, cosmetics, RLS/grants, 100 km radius cap, expanded Say Hi pending cap and 5-minute expiry, free vs pass 2-minute Say Hi rate limits (5 vs 10), 60 s vs 180 s chat idle timeouts and pass-expiry fallback. Run it again after any SQL change. It expects the local seed's dev activation flag to be on.
+
+### Payments end-to-end check (Dodo Payments)
+
+With the local stack running and `.env.local` configured:
+
+```bash
+npm run test:payments
+```
+
+The script (`scripts/payments-e2e.mjs`) needs **no Dodo account or internet access to Dodo**: it starts a local mock Dodo Payments API and a throwaway Next.js dev server on port 3117 (using `.next-e2e` so it can run beside `npm run dev`), reads the local `service_role` key via `npx supabase status`, and temporarily flips `app_settings.pass_checkout_enabled` (restored afterwards). Its 28 checks cover: `get_my_pass().checkout_available`, checkout auth (no token, anonymous account, bad token), creating a Dodo Checkout Session (product cart, customer email, `metadata.user_id`, return/cancel URLs), webhook signature rejection (invalid signature, stale timestamp), ignoring `payment.failed` and other products, successful `payment.succeeded` fulfillment, 7-day expiry, `pass_payments` and `passes(dodo)` records, refusing a second checkout while a pass is active, duplicate-webhook idempotency (no double grant/extension), clients being unable to call `fulfill_dodo_pass`, a second paid pass extending from the current expiry, and `/pass/return` rendering. Run it after changing payment routes, `lib/dodo-server.ts`, or pass SQL.
 
 ### Browser smoke test (Weekly Pass UI)
 
@@ -161,6 +186,8 @@ docker exec supabase_db_rt psql -U postgres -d postgres -c "select * from public
 
 - **Email + password** works out of the box: open the account button on the home header (or “Sign in” on the setup/landing page), switch to “Create account”, and use any email. Email confirmations are off locally, so the account activates immediately and keeps the same `auth.uid`.
 - **Weekly Pass locally:** after creating/signing into an email account, open the account dialog again. The Weekly Pass panel has a “Try Weekly Pass (dev, 7 days)” button while the local `allow_dev_pass_activation` flag is on; it activates the pass, adds the “Pass” badge and lets you pick an avatar frame, map pin colour and sticker pack. Repeat the flow in a second browser or sign in on a device to see the pass restored with the account.
+- **Dodo checkout locally:** add the server-only Dodo + `SUPABASE_SERVICE_ROLE_KEY` variables from step 2 to `.env.local`, set `pass_checkout_enabled` to `true` in local Supabase, and use the account dialog’s **Get Weekly Pass** button with a Dodo test card. Without real Dodo credentials, `npm run test:payments` exercises the same checkout/webhook flow against a local mock Dodo API.
+- **Dodo checkout locally (optional):** with the server-only Dodo test credentials from the env section in `.env.local` and `pass_checkout_enabled = true`, the same panel shows **Get Weekly Pass** and redirects to Dodo test-mode hosted checkout. Dodo cannot deliver webhooks to `localhost` without a public tunnel, so for local webhook testing use `npm run test:payments` (mock Dodo API + real local routes/RPCs); for a real test-mode purchase use a tunnel/redeployable environment and configure the webhook URL there.
 - **Password reset emails** are captured by the local Inbucket inbox at http://127.0.0.1:54324 (no real email is sent). The reset link returns to `/auth/reset-password`.
 - **Google OAuth** needs a Google OAuth web client:
   1. In Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID → Web application, add **Authorized redirect URI** `http://127.0.0.1:54321/auth/v1/callback` (Supabase's callback, not the app URL).
@@ -197,8 +224,8 @@ supabase db push
 
 The migrations enable the needed extensions (`pgcrypto`, `postgis`, `pg_cron`), create the tables, functions, RLS policies, Realtime publication entries and the cleanup schedule. On Supabase Cloud, `pg_cron` and `postgis` are available and installing them into the `extensions` schema is supported. If your project restricts extensions, enable `postgis` and `pg_cron` from **Database → Extensions** first and re-run `supabase db push`.
 
-4. In **Project Settings → API**, copy the project URL and the **anon/publishable** key. Do **not** use the `service_role` key in the app. (Google/OAuth secrets live only in the Supabase dashboard, never in the Worker or `NEXT_PUBLIC_*` vars.)
-5. Leave **Authentication → URL Configuration** for step 3 — it needs the deployed URL plus the `/auth/callback` and `/auth/reset-password` redirect URLs.
+4. In **Project Settings → API**, copy the project URL and the **anon/publishable** key for the build-time `NEXT_PUBLIC_*` values. Never put the `service_role` key in any `NEXT_PUBLIC_*` variable or browser code; the payment routes need it only as the server-side Worker secret `SUPABASE_SERVICE_ROLE_KEY` (see the Dodo Payments step below). Google/OAuth secrets live only in the Supabase dashboard.
+5. Leave **Authentication → URL Configuration** for step 4 — it needs the deployed URL plus the `/auth/callback` and `/auth/reset-password` redirect URLs.
 
 ### 2. Deploy the Next.js app to Cloudflare Workers
 
@@ -251,7 +278,52 @@ npm run preview                  # builds, then serves on http://localhost:8787
 
 Connect the repository in **Workers & Pages → Create → Workers Builds**. Set the build command to `npx opennextjs-cloudflare build`, the deploy command to `npx wrangler deploy`, and add the two `NEXT_PUBLIC_*` variables as build-time environment variables. OpenNext recommends building on Linux; local Windows builds work but WSL is the safer choice for repeatable output.
 
-### 3. Point Supabase at the deployed URL
+### 3. Enable Weekly Pass checkout (Dodo Payments)
+
+Checkout is implemented but **off by default**. To take payments:
+
+1. **Dodo Payments dashboard** (https://dodopayments.com/):
+   - Create a **one-time product** for the 7-day Weekly Pass and set its price/currency (e.g. USD $2.99, optionally add Dodo Localized Pricing for INR ₹99). Copy the product ID (`pdt_...`).
+   - Create an **API key** for the environment you are testing: test-mode keys start with `dodo_test_...`; live keys start with `dodo_live_...`. Copy it once — it is not shown again.
+   - Add a **webhook endpoint** pointing at `https://<your-domain>/api/payments/webhook` (for example `https://boredaf.lol/api/payments/webhook`). Subscribe at least to **`payment.succeeded`** (optionally `payment.failed`/`payment.cancelled`; the app acknowledges and ignores them). Copy the webhook signing secret (`whsec_...`).
+2. **Store server-only secrets on the Worker** — never in `NEXT_PUBLIC_*`, `wrangler.jsonc` or the browser:
+
+```bash
+npx wrangler secret put DODO_PAYMENTS_API_KEY
+npx wrangler secret put DODO_PAYMENTS_PRODUCT_ID
+npx wrangler secret put DODO_PAYMENTS_WEBHOOK_KEY
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY   # Supabase project service_role key
+# optional:
+npx wrangler secret put SITE_URL                    # e.g. https://boredaf.lol; pins checkout return/cancel URLs
+npx wrangler secret put DODO_PAYMENTS_ENVIRONMENT   # "test_mode" (default for non-live keys) or "live_mode"
+```
+
+`DODO_PAYMENTS_ENVIRONMENT` is inferred from the key prefix (`dodo_live_` → live, otherwise test mode), so a misconfigured deployment stays in test mode unless explicitly set. `SITE_URL` is optional; without it the checkout return URL uses the request's public origin. `SUPABASE_SERVICE_ROLE_KEY` is used only by server route handlers (verifying Supabase access tokens and calling the `service_role`-only `fulfill_dodo_pass` RPC); it is never sent to the browser. Redeploy after changing build-time code (`npm run deploy`); Worker secrets apply without rebuilding the bundle.
+
+3. **Verify in test mode first.** With test-mode secrets in place, set `app_settings.pass_checkout_enabled = true`, sign in with a real email account (anonymous users cannot buy), open the account dialog → **Get Weekly Pass**, complete Dodo's test checkout, and confirm:
+   - Dodo redirects back to `https://<your-domain>/pass/return`, which shows “Weekly Pass is active”.
+   - Dodo's webhook delivery to `/api/payments/webhook` returns `200` and shows `payment.succeeded` fulfilled.
+   - `public.pass_payments` has one row for the payment and `public.passes` has a `source = 'dodo'` row ~7 days out.
+
+```sql
+-- Turn checkout on (required for both the buy button and POST /api/payments/checkout; default is false)
+update public.app_settings
+set value = 'true'::jsonb
+where key = 'pass_checkout_enabled';
+
+-- Panic switch: hides the button and makes /api/payments/checkout return 503
+update public.app_settings
+set value = 'false'::jsonb
+where key = 'pass_checkout_enabled';
+```
+
+Switch to live mode by replacing the Dodo API key/product/webhook secret with live values (the webhook endpoint can stay the same or be a separate live endpoint). Keep `allow_dev_pass_activation = false` in production. Checkout flow summary:
+
+- `POST /api/payments/checkout` — checks the caller's Bearer token with Supabase Auth, rejects anonymous accounts (403) and accounts with an active pass (409), creates a Dodo Checkout Session (`metadata: { user_id }`, customer email, `return_url`, `cancel_url`) and returns `{ checkout_url }`.
+- `POST /api/payments/webhook` — verifies the Standard Webhooks HMAC-SHA256 signature over the raw body (5-minute timestamp tolerance), filters to `payment.succeeded` for this product, then calls the `service_role`-only `fulfill_dodo_pass` RPC. Duplicate deliveries are idempotent via the unique payment id; transient DB failures return 500 so Dodo retries.
+- `/pass/return` — posts no data; polls `get_my_pass` for up to ~24 s after the redirect, then shows active/cancelled/failed/timeout states.
+
+### 4. Point Supabase at the deployed URL
 
 Once the Worker URL is known (e.g. `https://boredaf.<account-subdomain>.workers.dev` or your custom domain), open **Authentication → URL Configuration**:
 
@@ -263,19 +335,20 @@ Once the Worker URL is known (e.g. `https://boredaf.<account-subdomain>.workers.
 
 These are required for Google OAuth and password-reset email links. Anonymous sessions themselves work from any origin. If Google sign-in returns `redirect_uri_mismatch`, re-check that Google Cloud has `https://<your-project-ref>.supabase.co/auth/v1/callback` (Supabase's URL) rather than the Worker URL.
 
-### 4. Post-deploy checks
+### 5. Post-deploy checks
 
 1. Open the site over HTTPS and grant location permission — geolocation is blocked on plain HTTP.
 2. Confirm the browser connects to `https://<ref>.supabase.co` (Realtime WebSocket included), not `127.0.0.1`.
 3. Open two browsers/profiles and verify Say Hi, random matching and chat still work end-to-end.
 4. Re-run `node scripts/backend-e2e.mjs` against the cloud project if you want a full backend check (it uses the URL/key from `.env.local`, so point that at the cloud project or pass the values explicitly).
+5. With payments enabled, complete one Dodo test-mode purchase and confirm the webhook delivery in the Dodo dashboard plus the `pass_payments`/`passes` rows.
 
 ### Cloudflare notes
 
 - **Free plan:** 100k Worker requests/day, 10 ms CPU per invocation, static assets free and unmetered. Paid is $5/month (10M requests, 30M CPU-ms) and is the sensible upgrade once traffic grows.
 - **Cache Components:** disabled in `next.config.ts`. `@opennextjs/cloudflare` does not support Next.js 16 Cache Components yet — with them enabled the Worker hangs on `/` (Workers `setTimeout`) and returns 500. Nothing in this app used `use cache`, so there is no behavior change; re-enable `cacheComponents` + `partialPrefetching` once the adapter supports them.
 - **No Node server:** there is no `next start` in production. Use `npm run preview` for a production-like local run and `npm run deploy` for Cloudflare.
-- **Secrets:** only the anon/publishable key is used. If a server-only secret is ever added, store it with `npx wrangler secret put <NAME>` rather than in `wrangler.jsonc`.
+- **Secrets:** only `NEXT_PUBLIC_*` values are public. Server-only secrets — `SUPABASE_SERVICE_ROLE_KEY`, `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_PRODUCT_ID`, `DODO_PAYMENTS_WEBHOOK_KEY`, optional `DODO_PAYMENTS_ENVIRONMENT`/`DODO_PAYMENTS_API_URL`/`SITE_URL` — belong in Worker secrets via `npx wrangler secret put <NAME>`, never in `wrangler.jsonc`, `NEXT_PUBLIC_*` or git. Locally keep them in `.env.local`/`.dev.vars` (gitignored).
 
 ### Map tiles
 
@@ -349,9 +422,10 @@ Reports are stored in `public.reports` and are not readable through the Data API
 - **messages**: read/insert only by conversation participants, and only while the conversation is `active`; sender must equal `auth.uid()`. Messages are immutable to clients.
 - **blocks**: read/insert/delete own blocks only.
 - **reports**: insert own reports only; no select policy (moderation via service role).
-- **passes**: read own rows only (`granted_at`, `expires_at`, `plan`, `source`); no client insert/update/delete. Activation is RPC-only (`activate_dev_pass` for non-anonymous accounts when the server-side dev flag is on; `grant_weekly_pass` is `service_role` only).
+- **passes**: read own rows only (`granted_at`, `expires_at`, `plan`, `source`); no client insert/update/delete. Activation is RPC-only (`activate_dev_pass` for non-anonymous accounts when the server-side dev flag is on; `grant_weekly_pass` and `fulfill_dodo_pass` are `service_role` only).
+- **pass_payments**: server-only (RLS enabled, no policies, client grants revoked); readable/writable only by `service_role`, one row per fulfilled Dodo payment, unique `provider_payment_id` enforces webhook idempotency.
 - **user_cosmetics**: read own row only; no client writes (`set_my_cosmetics` RPC requires an active pass for non-default choices and keeps saved preferences masked until a pass is active).
-- **app_settings**: server-only (no client grants, no RLS policies); stores `allow_dev_pass_activation`, which production migrations create as `false`.
+- **app_settings**: server-only (no client grants, no RLS policies); stores `allow_dev_pass_activation` and `pass_checkout_enabled`, which production migrations create as `false`.
 
 All mutations with business rules (creating sessions, presence/location updates, chat requests, matchmaking, ending conversations, blocking, reporting) are `SECURITY DEFINER` SQL functions with an explicit `search_path`. The browser never sends user ids it is not allowed to act on.
 
@@ -362,6 +436,7 @@ All mutations with business rules (creating sessions, presence/location updates,
 - Random matchmaking: serialized with a transaction-scoped advisory lock so two calls cannot pair inconsistently; the same pair cannot be re-matched within 2 minutes of ending a conversation; users already in an active conversation cannot queue.
 - Idle conversations close after 60 s of silence (180 s when either participant has an active Weekly Pass) via client countdown + heartbeat sweep, so abandoned chats free people up.
 - Weekly Pass records expire by timestamp (`expires_at > now()`); renewing extends from `max(now(), existing expiry)`. There is no auto-renewal — each record is a one-time grant.
+- Payments: checkout requires the admin-controlled `pass_checkout_enabled` switch, a valid Supabase Bearer token and a non-anonymous account; active-pass accounts are refused (409). Webhooks are only trusted after Standard Webhooks HMAC-SHA256 verification (with a 5-minute timestamp tolerance), and `pass_payments.provider_payment_id` is unique so retries/replays cannot grant twice. No card data reaches the app.
 - Nicknames are 2–24 characters, letters/numbers/spaces/`. _ -` only (validated both in the database function and by a table check constraint).
 
 ### Retention & cleanup
@@ -396,25 +471,31 @@ app/
   chat/[matchId]/page.tsx   Realtime chat + variable idle countdown + sticker packs
                             + ended state
   safety/page.tsx           Safety & privacy page
+  pass/return/page.tsx      Post-checkout landing: polls pass activation, retry/home
   auth/callback/page.tsx    OAuth / identity-link PKCE code exchange
   auth/reset-password/page.tsx  Password recovery code exchange + new password
+  api/payments/checkout/route.ts  Auth-gated Dodo Checkout Session creator
+  api/payments/webhook/route.ts   Signed Dodo webhook -> fulfill_dodo_pass
 components/
   providers.tsx             Auth bootstrap (anonymous + account state), Weekly Pass
                             state/cosmetics, heartbeat, global realtime, toasts,
                             Say Hi queue modal + bell
   auth-dialog.tsx           Create account / sign in / Google OAuth / password reset
                             / account view + Pass panel + sign out
-  pass-panel.tsx            Weekly Pass status, dev activation, cosmetics pickers
+  pass-panel.tsx            Weekly Pass status, Dodo checkout button, dev activation,
+                            cosmetics pickers
   pass-badge.tsx            Small Weekly Pass crown badge
   nearby-map.tsx            MapLibre local map, avatar pins with frames/colours and
                             overlap avoidance, radius circle
   avatar.tsx                Illustrated person avatar wrapper (frame-aware)
   person-region.tsx         City/country label with geocode fallback
-  ui.tsx                    Design primitives
+  ui.tsx                    Design primitives + wordmark
 hooks/
   use-geolocation.ts        Geolocation wrapper
 lib/
   supabase.ts               Browser Supabase client + local LAN URL adaptation
+  supabase-admin.ts         Server-only Supabase admin client (service_role)
+  dodo-server.ts            Server-only Dodo API client + webhook signature check
   avatar.ts                 Deterministic SVG person generator + pass frames
   stickers.ts               Sticker packs (classic/party/chill) + helpers
   region-hop.ts             Curated city coordinates for Weekly Pass Region hop
@@ -422,6 +503,7 @@ lib/
   constants.ts              Shared client timing constants
   types.ts, nickname.ts, format.ts, errors.ts
 public/maplibre/            Vendored MapLibre worker (Turbopack workaround)
+public/brand/               BoredAF.lol logo/icon/wordmark assets + palette notes
 public/_headers             Static asset cache headers for Cloudflare
 wrangler.jsonc              Cloudflare Worker config (assets, nodejs_compat)
 open-next.config.ts         OpenNext Cloudflare adapter config
@@ -450,9 +532,11 @@ supabase/
     20261217000017_fix_nearby_duplicates.sql         De-dupe users in map + random candidates
     20261217000018_weekly_pass.sql  Pass tables, RLS, helpers, pass perks/RPCs
     20261217000019_dev_expire_pass.sql  Local-only expiry helper for e2e testing
+    20261219000020_dodo_pass_payments.sql  Dodo source, pass_payments, fulfill_dodo_pass, checkout flag
   seed.sql                  Enables local dev pass activation (no fake users/data)
 scripts/
   backend-e2e.mjs           Backend + security + Weekly Pass end-to-end test script
+  payments-e2e.mjs          Dodo checkout/webhook fulfillment test against mock Dodo API
   ui-smoke.mjs              Browser smoke test for the Weekly Pass UI
 ```
 
@@ -469,6 +553,7 @@ scripts/
 | `npm run upload` | Build and upload a new Worker version without promoting it |
 | `npm run cf-typegen` | Generate `cloudflare-env.d.ts` types for Worker bindings |
 | `npm run test:backend` | Verify backend + RLS end-to-end against local Supabase |
+| `npm run test:payments` | Verify Dodo checkout/webhook fulfillment against local Supabase + mock Dodo API |
 | `npm run test:ui` | Browser smoke test for the Weekly Pass UI (needs `npm run dev` running) |
 
 ## Known limitations
@@ -478,5 +563,5 @@ scripts/
 - Realtime relies on a single browser tab per identity. Multiple tabs in the same browser share the same session; each new tab starts a new browser session with a fresh random nickname, so use one tab at a time.
 - Free anonymous identity lives in this browser's `localStorage`. Clearing site data or switching browsers creates a new anonymous user; sign in with an account to keep access across devices. OAuth/password-reset use PKCE, so open email links in the same browser where you started the flow.
 - Cleanup depends on pg_cron (available on Supabase Cloud and the local stack). If you disable `pg_cron`, run `select public.cleanup_stale_data();` on a schedule yourself.
-- Weekly Pass v1 has no live checkout: clients cannot buy a pass yet. Local development uses the flag-gated dev activation button; production uses `service_role` `grant_weekly_pass()` until Stripe Checkout + webhook are built. Keep `allow_dev_pass_activation` false in production.
+- Weekly Pass v1 checkout uses **Dodo Payments** hosted checkout and stays off until Worker secrets are set and `app_settings.pass_checkout_enabled` is turned on. One payment = one 7-day pass (no auto-renewal or subscription UI, and no self-serve refunds — use the Dodo Payments dashboard). Checkout refuses buyers who already have an active pass (409), so a renewal starts after expiry; dev activation remains available only where `allow_dev_pass_activation` is intentionally enabled (local development).
 - Region hop uses 16 curated cities in `lib/region-hop.ts`; expand the list there if needed. Pass cosmetic selection and sticker packs are cosmetic only (free-form messages are still allowed), and pass idle timeout uses the partner/idle snapshot returned when chat opens.

@@ -69,6 +69,8 @@ export interface PassInfo {
   plan: "weekly" | null;
   expires_at: string | null;
   cosmetics: Cosmetics;
+  /** True when the server is ready to accept pass purchases. */
+  checkout_available: boolean;
   dev_activation_available: boolean;
   server_time?: string;
 }
