@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui";
+import { LegalLinks } from "@/components/legal-links";
 
 const SECTIONS = [
   {
@@ -109,6 +110,7 @@ export default function SafetyPage() {
           Back to home
         </Button>
       </div>
+      <LegalLinks safety={false} className="mt-8" />
     </main>
   );
 }

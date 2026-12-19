@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -13,6 +12,7 @@ import {
 import type { CSSProperties } from "react";
 import { useAppState } from "@/components/providers";
 import { AuthDialog } from "@/components/auth-dialog";
+import { LegalLinks } from "@/components/legal-links";
 import { Button, ErrorState, Spinner, Wordmark } from "@/components/ui";
 
 const FEATURES = [
@@ -50,12 +50,12 @@ export default function LandingPage() {
       />
 
       {/* Phones/tablets: one column. Desktop: copy + CTA left, illustration right. */}
-      <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-10 short:py-6 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-10">
+      <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-10 short:py-6 lg:grid lg:py-6 lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-10">
         <header className="lg:col-start-1">
           <Wordmark />
         </header>
 
-        <h1 className="mt-7 text-balance font-display text-[clamp(2.2rem,11vw,2.6rem)] font-extrabold leading-[1.04] tracking-tight text-ink short:mt-5 sm:text-5xl lg:col-start-1 lg:text-6xl">
+        <h1 className="mt-7 text-balance font-display text-[clamp(2.2rem,11vw,2.6rem)] font-extrabold leading-[1.04] tracking-tight text-ink short:mt-5 sm:text-5xl lg:col-start-1 lg:text-[clamp(2.75rem,7.5vh,3.75rem)]">
           Bored?
           <br />
           Someone <span className="marker-highlight">nearby</span> is too.
@@ -68,12 +68,12 @@ export default function LandingPage() {
         {/* Playful little radar illustration */}
         <div
           aria-hidden="true"
-          className="relative mt-7 h-56 shrink-0 overflow-hidden rounded-3xl border-2 border-ink bg-paper shadow-pop short:mt-5 short:h-40 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:mt-0 lg:h-[26rem] lg:self-center"
+          className="relative mt-7 h-56 shrink-0 overflow-hidden rounded-3xl border-2 border-ink bg-paper shadow-pop short:mt-5 short:h-40 lg:short:h-[min(26rem,58vh)] lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:mt-0 lg:h-[min(26rem,58vh)] lg:self-center"
         >
           <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-lilac/50 lg:h-56 lg:w-56" />
           <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-butter/60 lg:h-64 lg:w-64" />
-          <div className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15 short:h-36 short:w-36 lg:h-80 lg:w-80" />
-          <div className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15 short:h-20 short:w-20 lg:h-48 lg:w-48" />
+          <div className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15 short:h-36 short:w-36 lg:h-80 lg:w-80 lg:short:h-64 lg:short:w-64" />
+          <div className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15 short:h-20 short:w-20 lg:h-48 lg:w-48 lg:short:h-40 lg:short:w-40" />
 
           {/* Your marker */}
           <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5">
@@ -157,13 +157,7 @@ export default function LandingPage() {
         </ul>
       </div>
 
-      <footer className="relative flex items-center justify-center gap-5 px-6 pb-6">
-        <Link
-          href="/safety"
-          className="text-sm font-medium text-ink-soft underline decoration-ink/20 decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-coral"
-        >
-          Safety &amp; privacy
-        </Link>
+      <footer className="relative flex flex-col items-center gap-3 px-6 pb-6 lg:flex-row lg:justify-center lg:gap-5 lg:pb-5">
         <button
           type="button"
           onClick={() => setAccountOpen(true)}
@@ -171,6 +165,7 @@ export default function LandingPage() {
         >
           {isAnonymous ? "Sign in" : accountEmail ?? "Account"}
         </button>
+        <LegalLinks />
       </footer>
 
       {accountOpen && (

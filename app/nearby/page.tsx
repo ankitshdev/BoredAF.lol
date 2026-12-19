@@ -144,11 +144,20 @@ export default function NearbyPage() {
     if (status === "needs-setup") router.replace("/setup");
   }, [status, router]);
 
-  // Ask for geolocation once when the screen opens — except on iOS,
-  // where Safari only shows the permission prompt from a user tap.
+  // Ask for geolocation once when the screen opens. On iOS, Safari only
+  // shows the permission prompt from a user tap, so auto-request there
+  // only when permission was already granted (no prompt needed).
   useEffect(() => {
-    if (isIOSDevice()) return;
-    geo.request();
+    if (!isIOSDevice()) {
+      geo.request();
+      return;
+    }
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((status) => {
+        if (status.state === "granted") geo.request();
+      })
+      .catch(() => {}); // older Safari: keep the tap-to-enable button
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

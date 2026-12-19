@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check, Crown } from "lucide-react";
 import { useAppState } from "@/components/providers";
 import { Avatar } from "@/components/avatar";
@@ -20,6 +21,7 @@ const PERKS = [
   "100 km reach + Region hop on Nearby",
   "2× Say Hi limits with 5-minute expiry",
   "3-minute chat idle timeout",
+  "Pick your own nickname",
   "Avatar frames, pin colours & sticker packs",
 ] as const;
 
@@ -105,9 +107,10 @@ export function PassPanel() {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      let body: { checkout_url?: unknown; message?: unknown } | null = null;
+      type CheckoutBody = { checkout_url?: unknown; message?: unknown };
+      let body: CheckoutBody | null = null;
       try {
-        body = (await res.json()) as typeof body;
+        body = (await res.json()) as CheckoutBody;
       } catch {
         body = null;
       }
@@ -316,7 +319,16 @@ export function PassPanel() {
               </Button>
               <p className="text-[11px] leading-relaxed text-ink-soft/80">
                 One-time payment for 7 days. Secure checkout by Dodo Payments
-                opens in this window; UPI, cards and wallets supported.
+                opens in this window; UPI, cards and wallets supported. By
+                buying you agree to the{" "}
+                <Link href="/terms" className="underline underline-offset-2">
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link href="/refunds" className="underline underline-offset-2">
+                  Refund Policy
+                </Link>{" "}
+                (full refund within 48 hours).
               </p>
             </div>
           )}

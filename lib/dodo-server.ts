@@ -124,7 +124,7 @@ export async function createDodoCheckoutSession(
   return { session_id: sessionId, checkout_url: checkoutUrl };
 }
 
-function base64ToBytes(value: string): Uint8Array {
+function base64ToBytes(value: string): Uint8Array<ArrayBuffer> {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded =
     normalized.length % 4 === 0

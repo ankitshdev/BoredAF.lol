@@ -4,18 +4,19 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Crown,
   MapPin,
   MessageCircle,
   Pencil,
   Shuffle,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
-import Link from "next/link";
 import { useAppState } from "@/components/providers";
 import { AuthDialog } from "@/components/auth-dialog";
 import { Avatar } from "@/components/avatar";
 import { PassBadge } from "@/components/pass-badge";
+import { LegalLinks } from "@/components/legal-links";
+import { LEGAL } from "@/lib/legal";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
 import { IDLE_TIMEOUT_MS, ROSTER_POLL_INTERVAL_MS } from "@/lib/constants";
@@ -155,20 +156,14 @@ export default function HomePage() {
         <div className="flex items-center gap-2">
           {onlineTotal > 0 && (
             <span
-              className="flex items-center gap-1.5 rounded-xl border-2 border-ink bg-paper px-2.5 py-1.5 text-xs font-bold text-ink shadow-lift"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-ink bg-paper px-2.5 py-1.5 text-xs font-bold text-ink shadow-lift"
               title="People online right now"
             >
               <span aria-hidden="true" className="live-dot" />
-              {onlineTotal} online
+              {onlineTotal}
+              <span className="hidden min-[340px]:inline">online</span>
             </span>
           )}
-          <Link
-            href="/safety"
-            className="flex items-center gap-1.5 rounded-xl border-2 border-ink bg-paper px-3 py-1.5 text-xs font-semibold text-ink shadow-lift transition-all hover:-translate-y-0.5 hover:bg-butter/60 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            <ShieldCheck size={14} />
-            Safety
-          </Link>
           <button
             type="button"
             onClick={() => setAccountOpen(true)}
@@ -195,31 +190,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section
-        aria-label="Sponsors"
-        className="mt-5 inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1.5 self-start rounded-2xl border border-ink/10 bg-transparent px-2.5 py-1.5 sm:gap-x-2 sm:rounded-full sm:px-3"
-      >
-        <span className="whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.1em] text-ink-soft/50 sm:text-[9px] sm:tracking-[0.12em]">
-          Supported by
-        </span>
-        <span aria-hidden="true" className="h-3.5 w-px bg-ink/15" />
-        <a
-          href="https://startups.town"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-ink bg-butter px-2.5 py-1 text-[11px] font-bold text-ink shadow-lift transition-all hover:-translate-y-0.5 hover:bg-butter/80 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:px-3 sm:py-1.5 sm:text-xs"
-        >
-          startups.town
-        </a>
-        <a
-          href="https://rarejobs.works/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-ink bg-lilac px-2.5 py-1 text-[11px] font-bold text-ink shadow-lift transition-all hover:-translate-y-0.5 hover:bg-lilac/80 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:px-3 sm:py-1.5 sm:text-xs"
-        >
-          rarejobs.works
-        </a>
-      </section>
+      {/* Spacers centre the content vertically on larger screens. */}
+      <div aria-hidden="true" className="hidden sm:block sm:flex-1" />
 
       <section className="mt-7 flex items-center gap-3.5">
         <Avatar
@@ -232,8 +204,8 @@ export default function HomePage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink-soft">
             You are
           </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h1 className="truncate font-display text-3xl font-extrabold tracking-tight text-ink">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h1 className="truncate font-display text-[clamp(1.4rem,7vw,1.875rem)] font-extrabold tracking-tight text-ink">
               {nickname ?? "…"}
             </h1>
             {pass?.active && <PassBadge />}
@@ -304,7 +276,7 @@ export default function HomePage() {
               <span className="block font-display text-xl font-extrabold tracking-tight text-ink">
                 People Nearby
               </span>
-              <span className="mt-0.5 block text-sm leading-snug text-ink/70">
+              <span className="mt-0.5 block text-pretty text-sm leading-snug text-ink/70">
                 Find available strangers around your current location.
               </span>
             </span>
@@ -334,7 +306,7 @@ export default function HomePage() {
               <span className="block font-display text-xl font-extrabold tracking-tight text-ink">
                 Random Chat
               </span>
-              <span className="mt-0.5 block text-sm leading-snug text-ink/70">
+              <span className="mt-0.5 block text-pretty text-sm leading-snug text-ink/70">
                 Get connected with an available stranger instantly.
               </span>
             </span>
@@ -343,6 +315,32 @@ export default function HomePage() {
             </span>
           </span>
         </button>
+
+        {pass && !pass.active && pass.checkout_available && (
+          <button
+            onClick={() => setAccountOpen(true)}
+            className="group flex items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-4 py-3 text-left shadow-lift transition-all duration-150 hover:-translate-y-0.5 hover:bg-butter/40 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-butter text-ink">
+              <Crown size={17} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-ink">
+                Weekly Pass{" "}
+                <span className="ml-1 rounded-md bg-butter px-1.5 py-0.5 text-xs">
+                  {LEGAL.passPrice}
+                </span>
+              </span>
+              <span className="block text-pretty text-xs leading-snug text-ink-soft">
+                7 days of 100 km reach, 2× Say Hi and longer chats. One-time, no auto-renewal.
+              </span>
+            </span>
+            <ArrowRight
+              size={16}
+              className="shrink-0 text-ink transition-transform group-hover:translate-x-1"
+            />
+          </button>
+        )}
       </section>
 
       <p className="mt-6 text-center text-xs font-medium text-ink-soft/80">
@@ -353,23 +351,77 @@ export default function HomePage() {
             : "Account signed in · Adults 18+ only"}
       </p>
 
+      <div aria-hidden="true" className="hidden sm:block sm:flex-1" />
+
+      <footer className="mt-8 flex flex-col items-center gap-4">
+        <section
+          aria-label="Sponsors"
+          className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 rounded-2xl border border-ink/10 bg-transparent px-2.5 py-1.5 sm:gap-x-2 sm:rounded-full sm:px-3"
+        >
+          <span className="whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.1em] text-ink-soft/50 sm:text-[9px] sm:tracking-[0.12em]">
+            Supported by
+          </span>
+          <span aria-hidden="true" className="h-3.5 w-px bg-ink/15" />
+          <a
+            href="https://startups.town"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-ink bg-butter px-2.5 py-1 text-[11px] font-bold text-ink shadow-lift transition-all hover:-translate-y-0.5 hover:bg-butter/80 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:px-3 sm:py-1.5 sm:text-xs"
+          >
+            startups.town
+          </a>
+          <a
+            href="https://rarejobs.works/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-ink bg-lilac px-2.5 py-1 text-[11px] font-bold text-ink shadow-lift transition-all hover:-translate-y-0.5 hover:bg-lilac/80 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:px-3 sm:py-1.5 sm:text-xs"
+          >
+            rarejobs.works
+          </a>
+        </section>
+        <LegalLinks pages={["terms", "privacy"]} />
+      </footer>
+
       {accountOpen && (
         <AuthDialog open onClose={() => setAccountOpen(false)} />
       )}
 
       <Modal open={editing} onClose={() => setEditing(false)} title="Change nickname">
-        <div className="flex flex-col gap-4">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={24}
-            autoComplete="off"
-            className="h-12 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-sm font-medium outline-none transition-shadow focus:shadow-[3px_3px_0_0_var(--color-coral)]"
-          />
-          <Button loading={savingName} onClick={() => void saveNickname()}>
-            Save
-          </Button>
-        </div>
+        {pass?.active ? (
+          <div className="flex flex-col gap-4">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={24}
+              autoComplete="off"
+              className="h-12 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-sm font-medium outline-none transition-shadow focus:shadow-[3px_3px_0_0_var(--color-coral)]"
+            />
+            <p className="text-xs text-ink-soft">
+              Your chosen name lasts while your Weekly Pass is active, then
+              switches back to a random one.
+            </p>
+            <Button loading={savingName} onClick={() => void saveNickname()}>
+              Save
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm leading-relaxed text-ink-soft">
+              Free sessions get a random nickname. Picking your own name is a{" "}
+              <span className="font-bold text-ink">Weekly Pass</span> perk (
+              {LEGAL.passPrice} for 7 days).
+            </p>
+            <Button
+              onClick={() => {
+                setEditing(false);
+                setAccountOpen(true);
+              }}
+            >
+              <Crown size={15} />
+              See Weekly Pass
+            </Button>
+          </div>
+        )}
       </Modal>
     </main>
   );
