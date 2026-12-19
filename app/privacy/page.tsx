@@ -13,7 +13,8 @@ const SECTIONS = [
     items: [
       "Free chat: an anonymous session ID stored in your browser, the nickname you pick, and your confirmation that you are 18+.",
       "Optional account: your email address and password (stored hashed by our auth provider), or the email and basic profile identifier Google shares if you sign in with Google.",
-      "Approximate location, only when you use People Nearby. Random Chat never uses your location.",
+      "Approximate location, only when you use People Nearby. Random Chat never asks for your location.",
+      "Your approximate city and country, from your IP address, if you have not shared a location. People you chat with see this place name (not a position or distance).",
       "Chat messages, chat requests, reports and blocks you make.",
       "Weekly Pass purchases: payment ID, amount, currency, date and pass expiry. We never see or store your card or bank details; Dodo Payments handles those.",
       "Basic technical data (IP address, browser type, request logs) that our hosting providers process to run and secure the service.",
@@ -34,6 +35,7 @@ const SECTIONS = [
       "Other people never see your exact position: the map shows an approximate spot, several hundred metres off, and rounded distances.",
       "Stored locations are deleted after 24 hours.",
       "To show a rough place name (like a city), your browser sends the already-approximate coordinates to BigDataCloud's reverse-geocoding service.",
+      "If you never share a location, the city and country shown to people you chat with come from Cloudflare's IP geolocation and can be off.",
     ],
   },
   {

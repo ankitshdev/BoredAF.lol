@@ -63,7 +63,7 @@ export function InviteFriends({
         type="button"
         onClick={() => setOpen(true)}
         className={
-          "inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-ink underline decoration-coral decoration-2 underline-offset-4 " +
+          "mx-auto flex w-fit items-center justify-center gap-1.5 text-xs font-semibold text-ink underline decoration-coral decoration-2 underline-offset-4 " +
           className
         }
       >

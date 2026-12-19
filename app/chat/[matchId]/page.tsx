@@ -1179,9 +1179,11 @@ function EndedView({
   idleTimeoutSeconds?: number;
 }) {
   const router = useRouter();
-  // Auto-join Random (5s after a quiet chat, else 30s) unless the user picks something else.
+  // Auto-join Random (5s after a random or quiet chat, 30s after a nearby one) unless the user picks something else.
   // Paused while the tab is hidden so nobody gets matched while away.
-  const [autoNext, setAutoNext] = useState(idle ? 5 : 30);
+  const [autoNext, setAutoNext] = useState(
+    idle || matchType === "random" ? 5 : 30
+  );
   useEffect(() => {
     const t = window.setInterval(() => {
       if (!document.hidden) setAutoNext((n) => n - 1);

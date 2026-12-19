@@ -192,6 +192,32 @@ export function Providers({ children }: { children: ReactNode }) {
     city: string | null;
   }>({ country: null, city: null });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // No city/country yet: fill one in from IP geolocation (once per user)
+  // so chat partners still see roughly where you are.
+  const regionFillRef = useRef<string | null>(null);
+  const regionMissing = !region.country && !region.city;
+  useEffect(() => {
+    if (status !== "ready" || !userId || !regionMissing) return;
+    if (regionFillRef.current === userId) return;
+    regionFillRef.current = userId;
+    void (async () => {
+      try {
+        const res = await fetch("/api/geo", { cache: "no-store" });
+        if (!res.ok) return;
+        const geo = (await res.json()) as { country: string | null; city: string | null };
+        if (!geo.country && !geo.city) return;
+        const { error } = await getSupabase().rpc("fill_my_region", {
+          p_country: geo.country,
+          p_city: geo.city,
+        });
+        if (!error) setRegion({ country: geo.country, city: geo.city });
+      } catch {
+        // best effort
+      }
+    })();
+  }, [status, userId, regionMissing]);
+
   const [presence, setPresenceState] = useState<{ nearby: boolean; random: boolean } | null>(null);
   const [account, setAccount] = useState<AuthAccount>({
     isAnonymous: true,
