@@ -673,9 +673,9 @@ export default function NearbyPage() {
                 }
               >
                 <Globe2 size={16} />
-                {activeHop && (
-                  <span className="max-w-[72px] truncate">{activeHop.label}</span>
-                )}
+                <span className="max-w-[72px] truncate">
+                  {activeHop ? activeHop.label : "Hop"}
+                </span>
               </button>
             )}
             {activeMatch && (
