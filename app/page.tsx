@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Lock,
@@ -13,7 +13,7 @@ import type { CSSProperties } from "react";
 import { useAppState } from "@/components/providers";
 import { AuthDialog } from "@/components/auth-dialog";
 import { LegalLinks } from "@/components/legal-links";
-import { Button, ErrorState, Spinner, Wordmark } from "@/components/ui";
+import { Button, ErrorState, Wordmark } from "@/components/ui";
 
 const FEATURES = [
   { icon: Sparkles, label: "No signup for free chat" },
@@ -28,10 +28,14 @@ export default function LandingPage() {
   const router = useRouter();
   const [accountOpen, setAccountOpen] = useState(false);
 
-  const go = () => {
+  // The button shows before the session is ready; an early tap waits for it.
+  const [wantsGo, setWantsGo] = useState(false);
+  const go = () => setWantsGo(true);
+  useEffect(() => {
+    if (!wantsGo) return;
     if (status === "ready") router.push("/home");
     else if (status === "needs-setup") router.push("/setup");
-  };
+  }, [wantsGo, status, router]);
 
   return (
     <main className="relative flex flex-1 flex-col overflow-hidden">
@@ -130,27 +134,28 @@ export default function LandingPage() {
                 </Button>
               }
             />
-          ) : status === "loading" ? (
-            <Spinner label="Getting you ready…" />
           ) : (
-            <Button className="group h-14 w-full text-base shadow-pop" onClick={go}>
-              <Sparkles size={18} />
+            <Button
+              className="group h-16 w-full text-lg! font-extrabold! shadow-pop short:h-14"
+              onClick={go}
+            >
+              <Sparkles size={20} />
               Find someone
               <ArrowRight
-                size={18}
+                size={20}
                 className="transition-transform group-hover:translate-x-1"
               />
             </Button>
           )}
         </div>
 
-        <ul className="mt-7 grid grid-cols-2 gap-2.5 text-sm short:mt-5 lg:col-start-1">
+        <ul className="mt-4 flex flex-wrap gap-1.5 text-xs short:mt-3 lg:col-start-1">
           {FEATURES.map(({ icon: Icon, label }) => (
             <li
               key={label}
-              className="flex items-center gap-2 rounded-xl border-2 border-ink bg-paper px-3 py-2 font-medium text-ink shadow-lift"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-paper/70 px-2.5 py-1 font-medium text-ink-soft"
             >
-              <Icon size={15} className="shrink-0 text-coral-dark" />
+              <Icon size={13} className="shrink-0 text-coral-dark" />
               {label}
             </li>
           ))}

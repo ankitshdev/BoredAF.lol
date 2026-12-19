@@ -8,7 +8,7 @@ import { useAppState } from "@/components/providers";
 import { AuthDialog } from "@/components/auth-dialog";
 import { randomNickname } from "@/lib/nickname";
 import { friendlyError } from "@/lib/errors";
-import { Button, ErrorState, Spinner, Wordmark } from "@/components/ui";
+import { Button, ErrorState, Wordmark } from "@/components/ui";
 
 export default function SetupPage() {
   const {
@@ -69,13 +69,8 @@ export default function SetupPage() {
     }
   };
 
-  if (status === "loading") {
-    return (
-      <main className="flex flex-1 items-center justify-center">
-        <Spinner label="Getting you ready…" />
-      </main>
-    );
-  }
+  // Loading is brief; show nothing rather than a spinner.
+  if (status === "loading") return <main className="flex-1" />;
 
   if (status === "error") {
     return (
