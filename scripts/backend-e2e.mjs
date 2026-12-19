@@ -259,6 +259,46 @@ async function main() {
   const joinAgain = await rpc(c.token, "join_random_queue");
   check("cannot queue while in active conversation", !joinAgain.ok, joinAgain.data);
 
+  console.log("\n6b. Chat extras (masking, seen, hearts, keep chatting, ratings)");
+  const masked = await rest(c.token, "POST", "/rest/v1/messages", {
+    conversation_id: randomMatchId, sender_id: c.id, content: "call me +91 98765 43210 or @cool.guy",
+  }, "return=representation");
+  const maskedRow = masked.data?.[0];
+  check("contact details masked in chat", masked.ok && maskedRow?.content === "call me [hidden] or [hidden]", masked.data);
+  const ownLike = await rpc(c.token, "toggle_message_like", { p_message_id: maskedRow?.id });
+  check("sender cannot heart own message", ownLike.ok && ownLike.data === null, ownLike.data);
+  const outsiderLike = await rpc(a.token, "toggle_message_like", { p_message_id: maskedRow?.id });
+  check("outsider cannot heart message", outsiderLike.ok && outsiderLike.data === null, outsiderLike.data);
+  const eLike = await rpc(e.token, "toggle_message_like", { p_message_id: maskedRow?.id });
+  check("recipient hearts message", eLike.ok && eLike.data === true, eLike.data);
+  await rpc(a.token, "mark_messages_read", { p_match_id: randomMatchId });
+  let seen = await rest(c.token, "GET", `/rest/v1/messages?select=read_at&id=eq.${maskedRow?.id}`);
+  check("outsider cannot mark read", seen.ok && seen.data[0]?.read_at === null, seen.data);
+  await rpc(e.token, "mark_messages_read", { p_match_id: randomMatchId });
+  seen = await rest(c.token, "GET", `/rest/v1/messages?select=read_at,liked&id=eq.${maskedRow?.id}`);
+  check("recipient marks read; sender sees it", seen.ok && !!seen.data[0]?.read_at && seen.data[0]?.liked === true, seen.data);
+  const direct = await rest(c.token, "PATCH", `/rest/v1/messages?id=eq.${maskedRow?.id}`, { liked: false }, "return=representation");
+  check("direct message update blocked", !direct.ok || direct.data.length === 0, direct.data);
+  const keepNoPass = await rpc(c.token, "request_keep_chatting", { p_match_id: randomMatchId });
+  check("keep chatting needs a Weekly Pass", !keepNoPass.ok && /Weekly Pass perk/.test(JSON.stringify(keepNoPass.data)), keepNoPass.data);
+  const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!SERVICE) throw new Error("SUPABASE_SERVICE_ROLE_KEY is needed for the keep-chatting checks");
+  const grantE = await rpc(SERVICE, "grant_weekly_pass", { p_user_id: e.id, p_days: 1, p_source: "admin" });
+  check("service grants E a pass", grantE.ok, grantE.data);
+  // C has no pass, but E's pass unlocks Keep chatting for both.
+  const keepC = await rpc(c.token, "request_keep_chatting", { p_match_id: randomMatchId });
+  check("one-sided keep is not kept", keepC.ok && keepC.data === false, keepC.data);
+  const keepA = await rpc(a.token, "request_keep_chatting", { p_match_id: randomMatchId });
+  check("outsider cannot keep chat", keepA.ok && keepA.data === null, keepA.data);
+  const keepE = await rpc(e.token, "request_keep_chatting", { p_match_id: randomMatchId });
+  check("both keep -> kept", keepE.ok && keepE.data === true, keepE.data);
+  const outsiderRate = await rpc(a.token, "rate_chat", { p_match_id: randomMatchId, p_up: false });
+  check("outsider cannot rate chat", !outsiderRate.ok, outsiderRate.data);
+  const rateE = await rpc(e.token, "rate_chat", { p_match_id: randomMatchId, p_up: true });
+  check("participant rates chat", rateE.ok, rateE.data);
+  const ratings = await rest(e.token, "GET", "/rest/v1/chat_ratings?select=*");
+  check("ratings are not readable by users", !ratings.ok || ratings.data.length === 0, ratings.data);
+
   await rpc(c.token, "end_conversation", { p_match_id: randomMatchId });
 
   console.log("\n7. Blocking + reporting");

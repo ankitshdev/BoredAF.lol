@@ -12,9 +12,15 @@ import { useParams, useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   ArrowLeft,
+  Crown,
+  Dices,
   Flag,
+  Infinity as InfinityIcon,
   MoreVertical,
   SendHorizonal,
+  SkipForward,
+  ThumbsDown,
+  ThumbsUp,
   UserX,
   XCircle,
 } from "lucide-react";
@@ -24,14 +30,17 @@ import { PassBadge } from "@/components/pass-badge";
 import { PersonRegion } from "@/components/person-region";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
-import { formatTime } from "@/lib/format";
+import { formatDistance, formatTime } from "@/lib/format";
 import { isQuickSticker, stickersForPack } from "@/lib/stickers";
+import { randomIcebreaker } from "@/lib/icebreakers";
 import {
   IDLE_TIMEOUT_MS,
   TYPING_THROTTLE_MS,
   TYPING_TIMEOUT_MS,
 } from "@/lib/constants";
 import type { AvatarFrame, MatchRow, MessageRow } from "@/lib/types";
+import { LEGAL } from "@/lib/legal";
+import { AuthDialog } from "@/components/auth-dialog";
 import {
   Button,
   ErrorState,
@@ -85,6 +94,7 @@ function ChatConversation() {
     hasPass: boolean;
     avatarFrame: AvatarFrame;
     idleTimeoutSeconds: number;
+    distanceM: number | null;
   } | null>(null);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [draft, setDraft] = useState("");
@@ -92,6 +102,28 @@ function ChatConversation() {
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [channelOk, setChannelOk] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  // Close the menu on an outside click, Escape, or leaving the tab.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    const onPointer = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", close);
+    window.addEventListener("blur", close);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", close);
+      window.removeEventListener("blur", close);
+    };
+  }, [menuOpen]);
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0]);
@@ -107,6 +139,10 @@ function ChatConversation() {
   const idleEndTriggeredRef = useRef(false);
 
   const ended = match?.status === "ended";
+  const iAmOne = match?.user_one === userId;
+  const iWantKeep = match ? (iAmOne ? match.keep_one : match.keep_two) : false;
+  const theyWantKeep = match ? (iAmOne ? match.keep_two : match.keep_one) : false;
+  const kept = iWantKeep && theyWantKeep;
   const idleTimeoutSeconds =
     partner && partner.idleTimeoutSeconds > 0
       ? partner.idleTimeoutSeconds
@@ -142,7 +178,7 @@ function ChatConversation() {
   // Countdown hit zero: close the conversation once (server sweep is
   // the backstop if this client is gone).
   useEffect(() => {
-    if (!match || ended || idleEndTriggeredRef.current) return;
+    if (!match || ended || kept || idleEndTriggeredRef.current) return;
     if (idleRemainingMs > 0) return;
     idleEndTriggeredRef.current = true;
     const supabase = getSupabase();
@@ -153,7 +189,7 @@ function ChatConversation() {
           : current
       );
     });
-  }, [match, ended, idleRemainingMs, matchId]);
+  }, [match, ended, kept, idleRemainingMs, matchId]);
 
   useEffect(() => {
     if (status === "needs-setup") router.replace("/setup");
@@ -225,6 +261,7 @@ function ChatConversation() {
             has_pass?: boolean;
             avatar_frame?: AvatarFrame;
             idle_timeout_seconds?: number;
+            distance_m?: number | null;
           }> | null
         )?.[0];
         setMatch(m);
@@ -237,6 +274,10 @@ function ChatConversation() {
           lng: typeof partnerRow?.lng === "number" ? partnerRow.lng : null,
           hasPass: partnerRow?.has_pass === true,
           avatarFrame: partnerRow?.avatar_frame ?? "none",
+          distanceM:
+            typeof partnerRow?.distance_m === "number"
+              ? partnerRow.distance_m
+              : null,
           idleTimeoutSeconds:
             typeof partnerRow?.idle_timeout_seconds === "number" &&
             partnerRow.idle_timeout_seconds > 0
@@ -287,6 +328,21 @@ function ChatConversation() {
         {
           event: "UPDATE",
           schema: "public",
+          table: "messages",
+          filter: `conversation_id=eq.${matchId}`,
+        },
+        (payload) => {
+          const msg = payload.new as MessageRow;
+          setMessages((current) =>
+            current.map((m) => (m.id === msg.id ? { ...m, ...msg } : m))
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
           table: "matches",
           filter: `id=eq.${matchId}`,
         },
@@ -294,7 +350,13 @@ function ChatConversation() {
           const updated = payload.new as MatchRow;
           setMatch((current) =>
             current
-              ? { ...current, status: updated.status, ended_at: updated.ended_at }
+              ? {
+                  ...current,
+                  status: updated.status,
+                  ended_at: updated.ended_at,
+                  keep_one: updated.keep_one,
+                  keep_two: updated.keep_two,
+                }
               : current
           );
         }
@@ -325,6 +387,84 @@ function ChatConversation() {
       void supabase.removeChannel(channel);
     };
   }, [loadState, matchId, userId, refetchMessages]);
+
+  // Read receipts: mark their messages seen while this tab is visible.
+  const hasUnread = messages.some(
+    (m) => m.sender_id !== userId && !m.read_at
+  );
+  useEffect(() => {
+    if (!hasUnread || ended || loadState !== "ready") return;
+    const mark = () => {
+      if (document.hidden) return;
+      void getSupabase()
+        .rpc("mark_messages_read", { p_match_id: matchId })
+        .then(() => {
+          // Mark locally too, in case the realtime echo is slow.
+          const at = new Date().toISOString();
+          setMessages((current) =>
+            current.map((m) =>
+              m.sender_id !== userId && !m.read_at ? { ...m, read_at: at } : m
+            )
+          );
+        });
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
+  }, [hasUnread, ended, loadState, matchId, userId]);
+
+  // Double-tap (or double-click) their message to heart it.
+  const lastMineId = [...messages].reverse().find((m) => m.sender_id === userId)?.id;
+  const lastTapRef = useRef<{ id: string; at: number } | null>(null);
+  const onBubbleTap = (msg: MessageRow, now: number) => {
+    if (msg.sender_id === userId || ended) return;
+    const last = lastTapRef.current;
+    if (last && last.id === msg.id && now - last.at < 350) {
+      lastTapRef.current = null;
+      setMessages((current) =>
+        current.map((m) => (m.id === msg.id ? { ...m, liked: !m.liked } : m))
+      );
+      void getSupabase()
+        .rpc("toggle_message_like", { p_message_id: msg.id })
+        .then(({ data, error }) => {
+          if (error) return void toast(friendlyError(error), "error");
+          setMessages((current) =>
+            current.map((m) =>
+              m.id === msg.id ? { ...m, liked: data === true } : m
+            )
+          );
+        });
+    } else {
+      lastTapRef.current = { id: msg.id, at: now };
+    }
+  };
+
+  const lastIcebreakerRef = useRef<string | undefined>(undefined);
+  const sendIcebreaker = async () => {
+    const question = randomIcebreaker(lastIcebreakerRef.current);
+    lastIcebreakerRef.current = question;
+    await sendContent(question, false);
+  };
+
+  // Keep chatting is a Weekly Pass perk: either person's pass unlocks it.
+  const [passPromptOpen, setPassPromptOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const keepChatting = async () => {
+    if (!match || iWantKeep) return;
+    if (!pass?.active && !partner?.hasPass) {
+      setPassPromptOpen(true);
+      return;
+    }
+    setMatch((current) =>
+      current
+        ? { ...current, [iAmOne ? "keep_one" : "keep_two"]: true }
+        : current
+    );
+    const { error } = await getSupabase().rpc("request_keep_chatting", {
+      p_match_id: matchId,
+    });
+    if (error) toast(friendlyError(error), "error");
+  };
 
   // Keep the view pinned to the newest message.
   useEffect(() => {
@@ -407,7 +547,7 @@ function ChatConversation() {
 
   const endConversation = async () => {
     setMenuOpen(false);
-    if (!match || match.status !== "active") return;
+    if (!match || match.status !== "active") return false;
     try {
       const { error } = await getSupabase().rpc("end_conversation", {
         p_match_id: matchId,
@@ -418,9 +558,21 @@ function ChatConversation() {
           ? { ...current, status: "ended", ended_at: new Date().toISOString() }
           : current
       );
+      return true;
     } catch (error) {
       toast(friendlyError(error), "error");
+      return false;
     }
+  };
+
+  // End this chat (if still open) and go straight into the random queue
+  // (the queue won't re-pair the same two people for 2 minutes).
+  const skipConversation = async () => {
+    if (busy) return;
+    if (ended) return router.replace("/random");
+    setBusy(true);
+    if (await endConversation()) router.replace("/random");
+    else setBusy(false);
   };
 
   const blockPartner = async () => {
@@ -522,7 +674,7 @@ function ChatConversation() {
   return (
     <main className="mx-auto flex h-dvh w-full max-w-2xl flex-col">
       {/* Header */}
-      <header className="flex items-center gap-2 border-b-2 border-ink bg-paper/95 px-3 py-2.5 backdrop-blur">
+      <header className="relative z-30 flex items-center gap-2 border-b-2 border-ink bg-paper/95 px-3 py-2.5 backdrop-blur">
         <button
           onClick={() => router.replace("/home")}
           className="flex h-9 w-9 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-butter/60 hover:text-ink"
@@ -544,17 +696,18 @@ function ChatConversation() {
             </h1>
             {partner?.hasPass && <PassBadge />}
           </div>
-          <p className="flex items-center gap-1.5 text-xs font-medium text-ink-soft">
+          <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-soft">
             <StatusDot online={channelOk && !ended} />
-            {ended
-              ? "Conversation ended"
-              : channelOk
-                ? "Connected"
-                : "Reconnecting…"}
-            {partner && (
-              <>
-                <span className="text-ink/20">·</span>
+            {/* Status (only when not live), region, distance: dot-separated. */}
+            <span className="flex min-w-0 items-center [&>*+*]:before:mx-1.5 [&>*+*]:before:text-ink/20 [&>*+*]:before:content-['·']">
+              {ended ? (
+                <span className="shrink-0">Conversation ended</span>
+              ) : (
+                !channelOk && <span className="shrink-0">Reconnecting…</span>
+              )}
+              {partner && (
                 <PersonRegion
+                  className="truncate"
                   region={partner}
                   coords={
                     typeof partner.lat === "number" &&
@@ -563,13 +716,30 @@ function ChatConversation() {
                       : null
                   }
                 />
-              </>
-            )}
+              )}
+              {partner?.distanceM != null && (
+                <span className="shrink-0">
+                  ~{formatDistance(partner.distanceM)}
+                </span>
+              )}
+            </span>
           </p>
         </div>
 
+        {match && (
+          <button
+            onClick={() => void skipConversation()}
+            disabled={busy}
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-butter px-3 text-xs font-bold text-ink shadow-lift transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+            aria-label="Skip to next random chat"
+          >
+            <SkipForward size={14} />
+            Skip
+          </button>
+        )}
+
         {!ended && (
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <button
               onClick={() => setMenuOpen((v) => !v)}
               className="flex h-9 w-9 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-butter/60 hover:text-ink"
@@ -613,8 +783,15 @@ function ChatConversation() {
         </div>
       )}
 
+      {!ended && kept && (
+        <div className="flex items-center justify-center gap-1.5 border-b-2 border-ink/10 bg-mint/30 px-4 py-1.5 text-[11px] font-bold text-ink">
+          <InfinityIcon size={14} />
+          Kept open: closes only after 30 min without a message.
+        </div>
+      )}
+
       {/* Idle countdown: closes after the active idle timeout. */}
-      {!ended && (
+      {!ended && !kept && (
         <div className="border-b-2 border-ink/10 bg-cream px-4 py-1.5">
           <div className="mx-auto flex w-full items-center gap-2.5">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-ink/15 bg-white">
@@ -635,14 +812,33 @@ function ChatConversation() {
             )}
             <span className="shrink-0 text-[11px] font-bold text-ink-soft">
               closes in {Math.max(0, Math.ceil(idleRemainingMs / 1000))}s
-              without a reply
+              <span className="hidden sm:inline"> without a reply</span>
             </span>
+            <button
+              type="button"
+              onClick={() => void keepChatting()}
+              disabled={iWantKeep}
+              className={
+                "flex shrink-0 items-center gap-1 rounded-lg border-2 border-ink px-2 py-0.5 text-[11px] font-bold text-ink shadow-lift transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:shadow-none " +
+                (theyWantKeep ? "animate-pulse bg-mint" : "bg-white") +
+                (iWantKeep ? " opacity-70" : "")
+              }
+            >
+              <InfinityIcon size={12} />
+              {iWantKeep
+                ? "Waiting for them"
+                : theyWantKeep
+                  ? "They want to keep chatting"
+                  : "Keep chatting"}
+            </button>
           </div>
         </div>
       )}
 
       {ended ? (
         <EndedView
+          matchId={matchId}
+          partnerName={partner?.nickname ?? "them"}
           matchType={match?.match_type ?? "nearby"}
           idle={endedByIdle}
           idleTimeoutSeconds={idleTimeoutSeconds}
@@ -663,11 +859,19 @@ function ChatConversation() {
                 return (
                   <div
                     key={msg.id}
-                    className={"flex " + (mine ? "justify-end" : "justify-start")}
+                    className={
+                      "flex flex-col " + (mine ? "items-end" : "items-start")
+                    }
                   >
                     <div
+                      onClick={(e) => onBubbleTap(msg, e.timeStamp)}
+                      onMouseDown={(e) => {
+                        if (e.detail > 1 && !mine) e.preventDefault();
+                      }}
+                      title={mine ? undefined : "Double-tap to ❤️"}
                       className={
-                        "max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed " +
+                        "relative max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed " +
+                        (mine ? "" : "cursor-pointer select-text ") +
                         (mine
                           ? "rounded-br-md border-2 border-ink bg-coral text-ink"
                           : "rounded-bl-md border-2 border-ink bg-paper text-ink")
@@ -690,7 +894,23 @@ function ChatConversation() {
                       >
                         {formatTime(msg.created_at)}
                       </p>
+                      {msg.liked && (
+                        <span
+                          className={
+                            "absolute -bottom-2.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-paper text-xs " +
+                            (mine ? "-left-2.5" : "-right-2.5")
+                          }
+                          aria-label="Hearted"
+                        >
+                          ❤️
+                        </span>
+                      )}
                     </div>
+                    {mine && msg.id === lastMineId && msg.read_at && (
+                      <p className="mr-1 mt-0.5 text-[10px] font-semibold text-ink-soft">
+                        Seen
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -708,6 +928,15 @@ function ChatConversation() {
           {/* Quick stickers */}
           <div className="border-t-2 border-ink/10 bg-cream px-3 py-2">
             <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => void sendIcebreaker()}
+                disabled={sending}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-butter px-3 text-xs font-bold text-ink shadow-lift transition-all hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50"
+              >
+                <Dices size={15} />
+                Ask a question
+              </button>
               {quickStickers.map((sticker) => (
                 <button
                   key={sticker.emoji}
@@ -751,6 +980,19 @@ function ChatConversation() {
             </Button>
           </form>
         </>
+      )}
+
+      {passPromptOpen && (
+        <KeepChattingPassPrompt
+          onClose={() => setPassPromptOpen(false)}
+          onGetPass={() => {
+            setPassPromptOpen(false);
+            setAccountOpen(true);
+          }}
+        />
+      )}
+      {accountOpen && (
+        <AuthDialog open onClose={() => setAccountOpen(false)} />
       )}
 
       {/* Block confirmation */}
@@ -883,16 +1125,78 @@ function MenuItem({
   );
 }
 
+/** Weekly Pass upsell for Keep chatting; closes itself after 5 s so the chat's own timer isn't wasted. */
+function KeepChattingPassPrompt({
+  onClose,
+  onGetPass,
+}: {
+  onClose: () => void;
+  onGetPass: () => void;
+}) {
+  const [left, setLeft] = useState(5);
+  useEffect(() => {
+    const t = window.setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (left <= 0) onClose();
+  }, [left, onClose]);
+  return (
+    <Modal open onClose={onClose} title="Keep chatting with Weekly Pass">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-butter text-ink shadow-lift">
+            <Crown size={18} />
+          </span>
+          <p className="text-pretty text-sm leading-relaxed text-ink-soft">
+            If either of you has a Weekly Pass, you can both agree to keep the
+            chat open with no timer. {LEGAL.passPrice} for 7 days, one-time.
+          </p>
+        </div>
+        <Button onClick={onGetPass}>
+          <Crown size={15} />
+          Get Weekly Pass
+        </Button>
+        <p className="text-center text-xs font-medium text-ink-soft" aria-live="polite">
+          Closes in {Math.max(0, left)}s
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
 function EndedView({
+  matchId,
+  partnerName,
   matchType,
   idle,
   idleTimeoutSeconds = 60,
 }: {
+  matchId: string;
+  partnerName: string;
   matchType: "nearby" | "random";
   idle?: boolean;
   idleTimeoutSeconds?: number;
 }) {
   const router = useRouter();
+  // Auto-join Random (5s after a quiet chat, else 30s) unless the user picks something else.
+  // Paused while the tab is hidden so nobody gets matched while away.
+  const [autoNext, setAutoNext] = useState(idle ? 5 : 30);
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      if (!document.hidden) setAutoNext((n) => n - 1);
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (autoNext <= 0) router.replace("/random");
+  }, [autoNext, router]);
+  const countdown = ` (${Math.max(0, autoNext)}s)`;
+  const [rated, setRated] = useState<boolean | null>(null);
+  const rate = (up: boolean) => {
+    setRated(up);
+    void getSupabase().rpc("rate_chat", { p_match_id: matchId, p_up: up }).then(() => {});
+  };
   const idleMinutes = Math.max(1, Math.round(idleTimeoutSeconds / 60));
   const idleLabel =
     idleMinutes === 1 ? "a minute" : `${idleMinutes} minutes`;
@@ -909,19 +1213,45 @@ function EndedView({
           ? `It closed after ${idleLabel} without a reply. Find someone new whenever you like.`
           : "Thanks for keeping it friendly. Find someone new whenever you like."}
       </p>
-      <div className="mt-8 flex w-full max-w-xs flex-col gap-2.5">
+      <div className="mt-5 flex items-center gap-2">
+        {rated === null ? (
+          <>
+            <span className="text-xs font-semibold text-ink-soft">
+              How was {partnerName}?
+            </span>
+            {[true, false].map((up) => (
+              <button
+                key={String(up)}
+                type="button"
+                onClick={() => rate(up)}
+                aria-label={up ? "Good chat" : "Bad chat"}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink shadow-lift transition-all hover:bg-butter/50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+              >
+                {up ? <ThumbsUp size={15} /> : <ThumbsDown size={15} />}
+              </button>
+            ))}
+          </>
+        ) : (
+          <span className="text-xs font-semibold text-ink-soft">
+            Thanks for the feedback{rated ? " 🙌" : ". We'll look into it."}
+          </span>
+        )}
+      </div>
+      <div className="mt-6 flex w-full max-w-xs flex-col gap-2.5">
         {matchType === "random" ? (
           <Button onClick={() => router.replace("/random")}>
-            Find another stranger
+            Find another stranger{countdown}
           </Button>
         ) : (
           <Button onClick={() => router.replace("/nearby")}>
             Explore nearby people
           </Button>
         )}
-        <Button variant="secondary" onClick={() => router.replace("/random")}>
-          Random chat
-        </Button>
+        {matchType !== "random" && (
+          <Button variant="secondary" onClick={() => router.replace("/random")}>
+            Random chat{countdown}
+          </Button>
+        )}
         <Button variant="ghost" onClick={() => router.replace("/home")}>
           Return home
         </Button>

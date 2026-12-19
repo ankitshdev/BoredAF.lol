@@ -421,6 +421,24 @@ export default function NearbyPage() {
 
   const clearSelection = useCallback(() => setSelectedId(null), []);
 
+  // When nobody is in range, show how many are online anywhere as a nudge to Random.
+  const isQuiet = listStatus === "ready" && users.length === 0;
+  const [onlineElsewhere, setOnlineElsewhere] = useState(0);
+  useEffect(() => {
+    if (!isQuiet) return;
+    let cancelled = false;
+    void getSupabase()
+      .rpc("online_users")
+      .then(({ data, error }) => {
+        if (!error && !cancelled) {
+          setOnlineElsewhere((data as { total?: number } | null)?.total ?? 0);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isQuiet]);
+
   if (status === "loading") {
     return (
       <main className="flex flex-1 items-center justify-center">
@@ -456,7 +474,6 @@ export default function NearbyPage() {
     radiusIndex >= 0 && radiusIndex < radii.length - 1
       ? radii[radiusIndex + 1]
       : null;
-  const maxRadiusKm = radii[radii.length - 1] / 1000;
   const showMap =
     centerLat !== null &&
     centerLng !== null &&
@@ -689,7 +706,7 @@ export default function NearbyPage() {
       {/* Bottom status / people strip */}
       {showMap && !selected && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1200] p-3">
-          <div className="pointer-events-auto mx-auto max-w-lg overflow-hidden rounded-3xl border-2 border-ink bg-paper/95 shadow-pop backdrop-blur">
+          <div className={`pointer-events-auto mx-auto max-w-lg overflow-hidden rounded-3xl border-2 border-ink bg-paper/95 shadow-pop backdrop-blur ${isQuiet ? "sm:max-w-md" : ""}`}>
             <div
               aria-hidden="true"
               className="h-1.5 w-full bg-gradient-to-r from-butter via-coral/50 to-lilac"
@@ -800,41 +817,50 @@ export default function NearbyPage() {
                 </div>
               </div>
             ) : (
-              <div className="px-4 py-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-butter text-ink shadow-lift">
-                    <MapPinOff size={17} />
+              <div className="px-4 pb-3 pt-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-butter text-ink shadow-lift">
+                    <MapPinOff size={16} />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-display text-base font-bold text-ink">
-                      It&apos;s quiet around here
+                    <p className="font-display text-base font-bold leading-tight text-ink">
+                      Quiet within {activeRadius / 1000} km
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
-                      {nextRadius
-                        ? `No one is broadcasting within ${activeRadius / 1000} km right now. Widen the search yourself if you'd like to look farther out.`
-                        : `No one is broadcasting within ${maxRadiusKm} km right now. Check back in a bit or try Random Chat.`}
+                    <p className="mt-0.5 text-pretty text-xs leading-snug text-ink-soft">
+                      {onlineElsewhere > 0 ? (
+                        <>
+                          <span className="font-bold text-ink">
+                            {onlineElsewhere} {onlineElsewhere === 1 ? "person is" : "people are"} online
+                          </span>{" "}
+                          elsewhere. Random Chat can match you now.
+                        </>
+                      ) : nextRadius ? (
+                        "No one is broadcasting nearby yet."
+                      ) : (
+                        "No one is broadcasting nearby yet. Check back in a bit."
+                      )}
                     </p>
                   </div>
                 </div>
-                <div className="mt-3.5 flex flex-col gap-2">
+                <div className="mt-3 flex gap-2">
                   {nextRadius && (
                     <Button
                       variant="secondary"
-                      className="h-10 w-full text-xs"
+                      className="h-10 min-w-0 flex-1 px-2 text-xs"
                       onClick={() => setRadius(nextRadius)}
                     >
-                      Widen search to {nextRadius / 1000} km
+                      Widen to {nextRadius / 1000} km
                     </Button>
                   )}
                   <Button
-                    className="h-10 w-full text-xs"
+                    className="h-10 min-w-0 flex-1 px-2 text-xs"
                     onClick={() => router.push("/random")}
                   >
                     <Shuffle size={14} />
-                    Start Random Chat
+                    Random Chat
                   </Button>
-                  <InviteFriends className="mt-1" />
                 </div>
+                <InviteFriends className="mt-2.5" />
               </div>
             )}
           </div>

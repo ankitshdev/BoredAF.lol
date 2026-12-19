@@ -51,7 +51,6 @@ export default function RandomPage() {
 
   const [phase, setPhase] = useState<Phase>("joining");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [elapsed, setElapsed] = useState(0);
   const [joinKey, setJoinKey] = useState(0);
 
   const matchedRef = useRef(false);
@@ -175,16 +174,11 @@ export default function RandomPage() {
     };
   }, [phase, userId, router, refreshActiveMatch]);
 
-  // Elapsed timer + "nobody is available" transition.
+  // "Nobody is available" after waiting a while.
   useEffect(() => {
     if (phase !== "waiting") return;
-    const started = Date.now();
-    const interval = setInterval(() => {
-      const secs = Math.floor((Date.now() - started) / 1000);
-      setElapsed(secs);
-      if (secs * 1000 >= RANDOM_NOBODY_TIMEOUT_MS) setPhase("nobody");
-    }, 1000);
-    return () => clearInterval(interval);
+    const t = setTimeout(() => setPhase("nobody"), RANDOM_NOBODY_TIMEOUT_MS);
+    return () => clearTimeout(t);
   }, [phase]);
 
   const cancel = async () => {
@@ -220,8 +214,6 @@ export default function RandomPage() {
     );
   }
 
-  const mm = String(Math.floor(elapsed / 60)).padStart(1, "0");
-  const ss = String(elapsed % 60).padStart(2, "0");
   const searching = phase === "waiting" || phase === "joining";
 
   return (
@@ -302,15 +294,9 @@ export default function RandomPage() {
           </h1>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">
             {phase === "nobody"
-              ? "Keep waiting or try again later. We pair you with any available stranger — no location needed."
-              : "You are in the matchmaking queue. We'll connect you with an available stranger."}
+              ? "Keep waiting or try again in a bit."
+              : "Matching you with a stranger."}
           </p>
-
-          {searching && (
-            <p className="mt-4 rounded-xl border-2 border-ink bg-paper px-3.5 py-1.5 font-mono text-sm font-medium text-ink shadow-lift">
-              {mm}:{ss}
-            </p>
-          )}
 
           <div className="mt-8 flex w-full max-w-xs flex-col gap-2.5">
             {phase === "nobody" && (
@@ -319,7 +305,6 @@ export default function RandomPage() {
                 <Button
                   variant="secondary"
                   onClick={() => {
-                    setElapsed(0);
                     setPhase("joining");
                     setJoinKey((k) => k + 1);
                   }}

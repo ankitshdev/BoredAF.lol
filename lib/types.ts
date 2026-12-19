@@ -29,6 +29,9 @@ export interface MatchRow {
   status: "active" | "ended";
   created_at: string;
   ended_at: string | null;
+  /** "Keep chatting" requests; both true means no idle timeout. */
+  keep_one: boolean;
+  keep_two: boolean;
 }
 
 export interface MessageRow {
@@ -37,6 +40,10 @@ export interface MessageRow {
   sender_id: string;
   content: string;
   created_at: string;
+  /** Set when the recipient has seen it. */
+  read_at: string | null;
+  /** Hearted by the recipient. */
+  liked: boolean;
 }
 
 export interface ChatRequestRow {

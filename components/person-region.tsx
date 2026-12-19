@@ -7,10 +7,11 @@ import {
   type GeoEntry,
   type RegionFields,
 } from "@/lib/geo-label";
+import { useAppState } from "@/components/providers";
 
 /**
- * Renders a person's region label: their self-declared city (or
- * country as fallback), or — when both are missing and we hold their
+ * Renders a person's region label (country if abroad, else city; see
+ * regionLabel) from their self-declared fields, or — when both are missing and we hold their
  * obfuscated nearby coordinates — a cached keyless reverse geocode.
  * Renders nothing when there is no label to show.
  */
@@ -23,7 +24,8 @@ export function PersonRegion({
   coords?: { lat: number; lng: number } | null;
   className?: string;
 }) {
-  const direct = regionLabel(region);
+  const { region: mine } = useAppState();
+  const direct = regionLabel(region, mine.country);
   const [geocoded, setGeocoded] = useState<GeoEntry | null>(null);
 
   // Depend on the primitive coordinates, not the object identity, so a
@@ -43,7 +45,7 @@ export function PersonRegion({
     };
   }, [direct, lat, lng]);
 
-  const label = direct ?? regionLabel(geocoded ?? {});
+  const label = direct ?? regionLabel(geocoded ?? {}, mine.country);
   if (!label) return null;
   return <span className={className}>{label}</span>;
 }

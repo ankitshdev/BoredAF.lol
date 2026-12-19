@@ -100,11 +100,19 @@ export async function reverseGeocode(
 }
 
 /**
- * City when we know it, country otherwise — one short label, city
- * preferred (per product decision: "city first").
+ * One short label: their country if it differs from the viewer's,
+ * otherwise their city (country as fallback). Unknown viewer country
+ * means city first.
  */
-export function regionLabel(target: RegionFields): string | null {
+export function regionLabel(
+  target: RegionFields,
+  viewerCountry?: string | null
+): string | null {
   const targetCity = target.city?.trim() || null;
   const targetCountry = target.country?.trim() || null;
+  const mine = viewerCountry?.trim().toLowerCase();
+  if (mine && targetCountry && targetCountry.toLowerCase() !== mine) {
+    return targetCountry;
+  }
   return targetCity ?? targetCountry;
 }

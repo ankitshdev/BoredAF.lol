@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
@@ -234,7 +235,8 @@ export function Modal({
   }, [open]);
 
   if (!open) return null;
-  return (
+  // Portal to body: a transformed/backdrop-filtered ancestor would otherwise clip the fixed overlay.
+  return createPortal(
     <div
       className="fixed inset-0 z-[2000] flex items-end justify-center bg-ink/40 backdrop-blur-[2px] sm:items-center"
       onClick={() => onCloseRef.current()}
@@ -276,7 +278,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
