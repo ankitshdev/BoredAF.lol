@@ -1,0 +1,13 @@
+User-Agent: *
+Allow: /
+Disallow: /home
+Disallow: /nearby
+Disallow: /random
+Disallow: /setup
+Disallow: /admin
+Disallow: /chat/
+Disallow: /auth/
+Disallow: /pass/
+Disallow: /api/
+
+Sitemap: https://boredaf.lol/sitemap.xml

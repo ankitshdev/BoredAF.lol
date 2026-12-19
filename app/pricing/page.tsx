@@ -6,6 +6,7 @@ import { LEGAL } from "@/lib/legal";
 export const metadata: Metadata = {
   title: "Pricing — BoredAF.lol",
   description: `Free to chat. Optional Weekly Pass for ${LEGAL.passPrice}, one-time, 7 days, no auto-renewal.`,
+  alternates: { canonical: "/pricing" },
 };
 
 const SECTIONS = [

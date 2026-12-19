@@ -5,6 +5,9 @@ import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy — BoredAF.lol",
+  description:
+    "Refunds and cancellations for the BoredAF.lol Weekly Pass, a one-time 7-day purchase with no auto-renewal.",
+  alternates: { canonical: "/refunds" },
 };
 
 const SECTIONS = [

@@ -5,6 +5,9 @@ import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service — BoredAF.lol",
+  description:
+    "The rules for using BoredAF.lol: adults 18+ only, respectful anonymous chat, and how the optional Weekly Pass works.",
+  alternates: { canonical: "/terms" },
 };
 
 const SECTIONS = [

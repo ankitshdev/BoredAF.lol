@@ -14,12 +14,54 @@ import { useAppState } from "@/components/providers";
 import { AuthDialog } from "@/components/auth-dialog";
 import { LegalLinks } from "@/components/legal-links";
 import { Button, ErrorState, Wordmark } from "@/components/ui";
+import { LEGAL } from "@/lib/legal";
 
 const FEATURES = [
   { icon: Sparkles, label: "No signup for free chat" },
   { icon: Zap, label: "Free to use" },
   { icon: Lock, label: "Private temp chats" },
   { icon: ShieldCheck, label: "Adults 18+ only" },
+] as const;
+
+const STEPS = [
+  {
+    title: "Get a nickname",
+    body: "Open the site, confirm you're 18+ and you get a random nickname. No email, no app to install.",
+    accent: "bg-butter",
+  },
+  {
+    title: "Find someone",
+    body: "See who's around you on the map and say hi, or tap Random Chat to get matched with a stranger anywhere.",
+    accent: "bg-[#bff3d4]",
+  },
+  {
+    title: "Just talk",
+    body: "Anonymous text chat. Skip whenever you like; chats close on their own when they go quiet.",
+    accent: "bg-lilac",
+  },
+] as const;
+
+const FAQ = [
+  {
+    q: "Is BoredAF.lol free?",
+    a: `Yes. Chatting is free. An optional Weekly Pass (${LEGAL.passPrice}, one-time, 7 days, no auto-renewal) adds 100 km reach, Region hop and longer chats.`,
+  },
+  {
+    q: "Do I need to sign up?",
+    a: "No. You chat with an anonymous session and a random nickname. An account is optional, for example to keep a Weekly Pass across devices.",
+  },
+  {
+    q: "Can people see my exact location?",
+    a: "No. Nearby people only see an approximate spot, a few hundred metres off, and Random Chat never asks for your location.",
+  },
+  {
+    q: "How long are messages kept?",
+    a: "Messages from ended chats are deleted after 7 days.",
+  },
+  {
+    q: "Is it safe?",
+    a: "It's for adults 18+ only. Links, @handles and phone numbers are hidden in chat, and you can report or block anyone in one tap.",
+  },
 ] as const;
 
 export default function LandingPage() {
@@ -54,7 +96,7 @@ export default function LandingPage() {
       />
 
       {/* Phones/tablets: one column. Desktop: copy + CTA left, illustration right. */}
-      <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-10 short:py-6 lg:grid lg:py-6 lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-10">
+      <div className="relative mx-auto flex min-h-svh w-full max-w-lg flex-1 flex-col justify-center px-6 py-10 short:py-6 lg:grid lg:py-6 lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-10">
         <header className="lg:col-start-1">
           <Wordmark />
         </header>
@@ -161,6 +203,55 @@ export default function LandingPage() {
           ))}
         </ul>
       </div>
+
+      {/* How it works + FAQ: below the fold, readable by search engines. */}
+      <section className="relative mx-auto w-full max-w-lg px-6 pb-10 lg:max-w-5xl lg:px-10">
+        <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">
+          How it works
+        </h2>
+        <ol className="mt-4 grid gap-3 lg:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li
+              key={step.title}
+              className="rounded-3xl border-2 border-ink bg-paper p-5 shadow-sticker"
+            >
+              <span
+                className={
+                  "flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink font-display text-base font-extrabold text-ink " +
+                  step.accent
+                }
+              >
+                {i + 1}
+              </span>
+              <h3 className="mt-3 font-display text-lg font-extrabold text-ink">
+                {step.title}
+              </h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        <h2 className="mt-10 font-display text-2xl font-extrabold tracking-tight text-ink">
+          Questions
+        </h2>
+        <div className="mt-4 grid gap-2.5 lg:grid-cols-2 lg:items-start">
+          {FAQ.map(({ q, a }) => (
+            <details
+              key={q}
+              className="group rounded-2xl border-2 border-ink/15 bg-paper/80 px-4 py-3 open:border-ink"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-display text-base font-bold text-ink [&::-webkit-details-marker]:hidden">
+                <h3>{q}</h3>
+                <ArrowRight
+                  size={16}
+                  className="shrink-0 transition-transform group-open:rotate-90"
+                />
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
       <footer className="relative flex flex-col items-center gap-3 px-6 pb-6 lg:flex-row lg:justify-center lg:gap-5 lg:pb-5">
         <button

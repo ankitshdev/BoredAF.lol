@@ -493,3 +493,13 @@ h3 {
     opacity: 0;
   }
 }
+
+/* iOS zooms into inputs under 16px on focus; pinch-zoom stays allowed
+   (no maximum-scale), so keep text inputs at 16px on touch screens. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

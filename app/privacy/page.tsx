@@ -5,6 +5,9 @@ import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — BoredAF.lol",
+  description:
+    "What BoredAF.lol stores, how long it keeps it, and how your approximate location and chats stay private.",
+  alternates: { canonical: "/privacy" },
 };
 
 const SECTIONS = [
