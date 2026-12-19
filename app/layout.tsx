@@ -24,10 +24,14 @@ const monoFont = DM_Mono({
 });
 
 export const metadata: Metadata = {
+  // Absolute URLs for the share image (app/opengraph-image.png).
+  metadataBase: new URL("https://boredaf.lol"),
   applicationName: "BoredAF.lol",
   title: "BoredAF.lol — bored? someone nearby is too.",
   description:
     "Meet strangers nearby or chat with someone random. No signup to chat. No downloads. Just conversations. Adults 18+ only.",
+  openGraph: { siteName: "BoredAF.lol", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
