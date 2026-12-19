@@ -1,0 +1,46 @@
+/**
+ * Shared client-side timing constants.
+ *
+ * Keep these in sync with the SQL migrations where noted. Centralising
+ * them avoids the drift that happens when every screen hard-codes its
+ * own magic number.
+ */
+
+/** A conversation closes after 60 s without a new message (migration 18). */
+export const IDLE_TIMEOUT_MS = 60_000;
+
+/** Weekly Pass chats get a 3-minute idle timeout (migration 18). */
+export const PASS_IDLE_TIMEOUT_MS = 180_000;
+
+/** "Say Hi" requests expire 1 minute after being sent (migration 18). */
+export const CHAT_REQUEST_TTL_MS = 60_000;
+
+/** Weekly Pass Say Hi requests last 5 minutes (migration 18). */
+export const PASS_CHAT_REQUEST_TTL_MS = 300_000;
+
+/** Session heartbeat interval; keeps the user discoverable. */
+export const HEARTBEAT_INTERVAL_MS = 20_000;
+
+/** How often the nearby list is re-polled (realtime covers the fast path). */
+export const NEARBY_POLL_INTERVAL_MS = 30_000;
+
+/** Realtime nearby updates are debounced before refetching. */
+export const NEARBY_REFRESH_DEBOUNCE_MS = 800;
+
+/** How often the home "online now" roster refreshes. */
+export const ROSTER_POLL_INTERVAL_MS = 30_000;
+
+/** How often pass status refreshes (admin grants, expiry checks). */
+export const PASS_POLL_INTERVAL_MS = 60_000;
+
+/** Show "nobody is available" after waiting this long in random chat. */
+export const RANDOM_NOBODY_TIMEOUT_MS = 45_000;
+
+/** Fallback matchmaking poll while waiting in the random queue. */
+export const RANDOM_POLL_INTERVAL_MS = 2_500;
+
+/** Typing broadcast throttle per sender. */
+export const TYPING_THROTTLE_MS = 1_500;
+
+/** Clear the partner's "is typing" indicator after this long. */
+export const TYPING_TIMEOUT_MS = 3_000;

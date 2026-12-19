@@ -1,0 +1,8 @@
+# Local variables for `npm run preview` (Wrangler dev).
+# Copy to .dev.vars — it is gitignored.
+#
+# NEXT_PUBLIC_* values are inlined into the build by `next build`, so they
+# must be present in the shell (or .env.local) when running the build.
+# This file only feeds the Workers runtime used by `wrangler dev`.
+
+NEXTJS_ENV=development

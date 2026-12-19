@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "boredaf",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": [
+    // Node.js APIs used by the Next.js server runtime.
+    "nodejs_compat",
+    // The app only fetches public URLs (Supabase, OpenFreeMap, BigDataCloud).
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      // Must match "name" above.
+      "service": "boredaf"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

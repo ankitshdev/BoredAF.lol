@@ -1,26 +1,474 @@
 @import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fff7ec;
+  --foreground: #201a2b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-cream: #fff7ec;
+  --color-paper: #fffdf8;
+  --color-ink: #201a2b;
+  --color-ink-soft: #625a72;
+  --color-coral: #ff6a3d;
+  --color-coral-dark: #e84a1c;
+  --color-butter: #ffd166;
+  --color-mint: #10b981;
+  --color-lilac: #c9b8ff;
+  --color-sky: #9bd7ff;
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-bricolage);
+  --font-mono: var(--font-dm-mono);
+  --shadow-sticker: 4px 4px 0 0 #201a2b;
+  --shadow-pop: 6px 6px 0 0 #201a2b;
+  --shadow-lift: 3px 3px 0 0 #201a2b;
+  --shadow-sticker-soft: 4px 4px 0 0 rgba(32, 26, 43, 0.16);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-image: radial-gradient(
+    rgba(32, 26, 43, 0.08) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: #ffd166;
+  color: #201a2b;
+}
+
+/* ---------- Illustrated person avatars ---------- */
+
+.avatar-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Nearby map (MapLibre) ---------- */
+
+.nearby-map {
+  background: #ffe9c7;
+}
+
+.nearby-map .maplibregl-canvas {
+  outline: none;
+}
+
+.nearby-map .maplibregl-ctrl-attrib {
+  border-top-left-radius: 10px;
+  border-top: 2px solid #201a2b;
+  border-left: 2px solid #201a2b;
+  background: rgba(255, 253, 248, 0.92) !important;
+  color: #625a72;
+  font-family: var(--font-dm-sans), sans-serif;
+  font-size: 10px !important;
+  backdrop-filter: blur(4px);
+}
+
+.nearby-map .maplibregl-ctrl-attrib a {
+  color: #201a2b;
+}
+
+/* Avatar pins with name + distance labels.
+   NOTE: never set `position` here — MapLibre positions marker elements
+   with `.maplibregl-marker { position: absolute; top: 0; left: 0 }` and
+   an inline transform. Overriding position (e.g. `relative`) puts the
+   pin back into normal flow and breaks marker placement. */
+.nearby-pin {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #201a2b;
+  border-radius: 9999px;
+  background: #fffdf8;
+  color: #201a2b;
+  box-shadow:
+    0 3px 0 0 #201a2b,
+    0 8px 16px rgba(32, 26, 43, 0.18);
+  cursor: pointer;
+  user-select: none;
+  /* NOTE: MapLibre positions marker elements via an inline `transform`,
+     so hover/selected motion uses the independent `translate`/`scale`
+     properties (they compose with `transform` instead of replacing it). */
+  transition:
+    translate 180ms ease,
+    scale 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.nearby-pin__avatar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.nearby-pin__avatar .avatar-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.nearby-pin:hover {
+  translate: 0 -3px;
+  scale: 1.05;
+}
+
+/* Weekly Pass pin colours + highlight */
+.nearby-pin[data-pin-color="mint"] {
+  --pin-ring: #6ee7b7;
+}
+.nearby-pin[data-pin-color="lilac"] {
+  --pin-ring: #b7a2ff;
+}
+.nearby-pin[data-pin-color="sky"] {
+  --pin-ring: #6fc7f5;
+}
+.nearby-pin[data-pin-color="butter"] {
+  --pin-ring: #ffd166;
+}
+.nearby-pin[data-pin-color]:not([data-pin-color="classic"]):not(
+    .nearby-pin--selected
+  ) {
+  box-shadow:
+    0 0 0 3px var(--pin-ring),
+    0 3px 0 0 #201a2b,
+    0 8px 16px rgba(32, 26, 43, 0.18);
+}
+.nearby-pin--pass:not(.nearby-pin--selected) {
+  outline: 2.5px dashed #ffd166;
+  outline-offset: 3px;
+}
+.nearby-pin__pass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  border: 1.5px solid #201a2b;
+  background: #ffd166;
+  color: #201a2b;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.nearby-pin:focus-visible {
+  outline: 3px solid #ff6a3d;
+  outline-offset: 3px;
+}
+
+.nearby-pin::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 9999px;
+  border: 2px solid rgba(16, 185, 129, 0.55);
+  animation: pin-ping 3.2s ease-out infinite;
+  animation-delay: var(--pin-delay, 0s);
+  pointer-events: none;
+}
+
+.nearby-pin--selected {
+  box-shadow:
+    0 0 0 4px #fffdf8,
+    0 0 0 7px #ff6a3d,
+    0 4px 0 0 #201a2b,
+    0 10px 20px rgba(32, 26, 43, 0.22);
+  translate: 0 -2px;
+  scale: 1.08;
+}
+
+.nearby-pin--selected::before {
+  border-color: rgba(255, 106, 61, 0.7);
+  animation-duration: 1.5s;
+}
+
+.nearby-pin__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 2px solid #201a2b;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #201a2b;
+  font-family: var(--font-bricolage), var(--font-dm-sans), sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 0 #201a2b;
+  pointer-events: none;
+  z-index: 2;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.nearby-pin__name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nearby-pin__dist {
+  color: #625a72;
+  font-weight: 600;
+}
+
+.nearby-pin:hover .nearby-pin__label {
+  background: #ffd166;
+}
+
+.nearby-pin--selected .nearby-pin__label {
+  border-color: #201a2b;
+  background: #201a2b;
+  color: #fff7ec;
+}
+
+.nearby-pin--selected .nearby-pin__dist {
+  color: #ffd166;
+}
+
+/* "You" marker */
+.nearby-pin--me {
+  width: 28px;
+  height: 28px;
+  border-width: 2.5px;
+  background: #3b82f6;
+  cursor: default;
+  box-shadow:
+    0 0 0 2.5px #fffdf8,
+    0 2px 0 0 #201a2b;
+}
+
+.nearby-pin--me:hover {
+  translate: none;
+  scale: none;
+}
+
+.nearby-pin--me::before,
+.nearby-pin--me::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid rgba(59, 130, 246, 0.55);
+  animation: radar-wave 3.2s ease-out infinite;
+  pointer-events: none;
+}
+
+.nearby-pin--me::after {
+  animation-delay: 1.6s;
+}
+
+.nearby-pin--me .nearby-pin__label {
+  bottom: calc(100% + 9px);
+  padding: 2px 7px;
+  border-color: #201a2b;
+  background: #9bd7ff;
+  font-size: 10px;
+}
+
+@keyframes pin-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes radar-wave {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3.6);
+    opacity: 0;
+  }
+}
+
+/* Indeterminate scan line while nearby users are refreshing */
+@keyframes scan-line {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.animate-scan-line {
+  animation: scan-line 1.3s ease-in-out infinite;
+}
+
+/* 1 minute chat-request countdown bar (starts when the request is sent) */
+@keyframes timer-drain {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+.animate-timer {
+  animation: timer-drain 60s linear forwards;
+}
+
+/* Live indicator dot */
+@keyframes live-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  }
+  60% {
+    box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+  }
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #10b981;
+  animation: live-breathe 2.2s ease-out infinite;
+}
+
+/* Bottom sheet slide-in */
+@keyframes sheet-up {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 180ms ease-out;
+}
+
+/* Random-chat waiting pulse */
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 1.6s ease-in-out infinite;
+}
+
+/* Gentle float for decorative doodles */
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--float-rotate, 0deg));
+  }
+  50% {
+    transform: translateY(-6px) rotate(var(--float-rotate, 0deg));
+  }
+}
+
+.animate-float {
+  animation: float-y 4.5s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-y 6.5s ease-in-out infinite;
+}
+
+/* Spinning-ish radar sweep ring for random chat */
+@keyframes radar-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 5s linear infinite;
+}
+
+/* Marker-highlight effect for display headings */
+.marker-highlight {
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--color-butter) 58%,
+    var(--color-butter) 92%,
+    transparent 92%
+  );
+  padding-inline: 0.1em;
+}
+
+/* Hand-drawn under-squiggle */
+.squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8' viewBox='0 0 120 8'%3E%3Cpath d='M1 5.5 C 15 1.5, 25 1.5, 40 5 S 65 8, 80 4 S 105 1, 119 5' fill='none' stroke='%23ff6a3d' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 100% 7px;
+  padding-bottom: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nearby-pin::before,
+  .nearby-pin--me::before,
+  .nearby-pin--me::after,
+  .live-dot,
+  .animate-soft-pulse,
+  .animate-scan-line,
+  .animate-float,
+  .animate-float-slow,
+  .animate-radar-sweep {
+    animation: none;
+  }
+
+  .nearby-pin::before,
+  .nearby-pin--me::before,
+  .nearby-pin--me::after {
+    opacity: 0;
+  }
 }

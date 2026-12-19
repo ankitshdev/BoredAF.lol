@@ -1,69 +1,184 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import type { CSSProperties } from "react";
+import { useAppState } from "@/components/providers";
+import { AuthDialog } from "@/components/auth-dialog";
+import { Button, ErrorState, Spinner, Wordmark } from "@/components/ui";
+
+const FEATURES = [
+  { icon: Sparkles, label: "No signup for free chat" },
+  { icon: Zap, label: "Free to use" },
+  { icon: Lock, label: "Private temp chats" },
+  { icon: ShieldCheck, label: "Adults 18+ only" },
+] as const;
+
+export default function LandingPage() {
+  const { status, errorMessage, retry, isAnonymous, accountEmail } =
+    useAppState();
+  const router = useRouter();
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  const go = () => {
+    if (status === "ready") router.push("/home");
+    else if (status === "needs-setup") router.push("/setup");
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="relative flex flex-1 flex-col overflow-hidden">
+      {/* Soft color blobs in the background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-butter/60 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-1/3 h-64 w-64 rounded-full bg-lilac/50 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 right-1/4 h-56 w-56 rounded-full bg-[#b8f2d0]/70 blur-2xl"
+      />
+
+      <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-10">
+        <header>
+          <Wordmark />
+        </header>
+
+        <h1 className="mt-7 font-display text-[2.6rem] font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
+          Bored?
+          <br />
+          Someone <span className="marker-highlight">nearby</span> is too.
+        </h1>
+        <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft">
+          Meet strangers nearby or chat with someone random. No signup to chat.
+          No downloads. Just conversations.
+        </p>
+
+        {/* Playful little radar illustration */}
+        <div
+          aria-hidden="true"
+          className="relative mt-7 h-56 overflow-hidden rounded-3xl border-2 border-ink bg-paper shadow-pop"
+        >
+          <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-lilac/50" />
+          <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-butter/60" />
+          <div className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15" />
+          <div className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15" />
+
+          {/* Your marker */}
+          <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5">
+            <span className="rounded-lg border-2 border-ink bg-sky px-2 py-0.5 text-[11px] font-bold shadow-lift">
+              You
+            </span>
+            <span className="relative flex h-5 w-5 items-center justify-center">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-50 motion-reduce:hidden" />
+              <span className="relative h-4 w-4 rounded-full border-2 border-ink bg-blue-500" />
+            </span>
+          </div>
+
+          {/* Floating pins */}
+          <span
+            className="animate-float absolute left-[18%] top-[16%] h-4 w-4 rounded-full border-2 border-ink bg-mint shadow-lift"
+            style={{ "--float-rotate": "0deg" } as CSSProperties}
+          />
+          <span
+            className="animate-float-slow absolute right-[16%] top-[48%] h-4 w-4 rounded-full border-2 border-ink bg-mint shadow-lift"
+            style={{ "--float-rotate": "0deg" } as CSSProperties}
+          />
+          <span
+            className="animate-float absolute bottom-[14%] left-[36%] h-4 w-4 rounded-full border-2 border-ink bg-mint shadow-lift [animation-delay:0.8s]"
+            style={{ "--float-rotate": "0deg" } as CSSProperties}
+          />
+
+          {/* Speech bubbles */}
+          <div
+            className="animate-float absolute left-[8%] top-[26%]"
+            style={{ "--float-rotate": "-5deg" } as CSSProperties}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            <div className="rounded-2xl rounded-bl-sm border-2 border-ink bg-butter px-3 py-1.5 font-display text-sm font-bold shadow-lift">
+              hey 👋
+            </div>
+          </div>
+          <div
+            className="animate-float-slow absolute bottom-[14%] right-[7%]"
+            style={{ "--float-rotate": "4deg" } as CSSProperties}
+          >
+            <div className="rounded-2xl rounded-br-sm border-2 border-ink bg-paper px-3 py-1.5 font-display text-sm font-bold shadow-lift">
+              hi there!
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-7">
+          {status === "error" ? (
+            <ErrorState
+              title="Can't start right now"
+              message={errorMessage ?? "Unknown error."}
+              action={
+                <Button variant="secondary" onClick={retry}>
+                  Try again
+                </Button>
+              }
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ) : status === "loading" ? (
+            <Spinner label="Getting you ready…" />
+          ) : (
+            <Button className="group h-14 w-full text-base shadow-pop" onClick={go}>
+              <Sparkles size={18} />
+              Find someone
+              <ArrowRight
+                size={18}
+                className="transition-transform group-hover:translate-x-1"
+              />
+            </Button>
+          )}
         </div>
-      </main>
-    </div>
+
+        <ul className="mt-7 grid grid-cols-2 gap-2.5 text-sm">
+          {FEATURES.map(({ icon: Icon, label }) => (
+            <li
+              key={label}
+              className="flex items-center gap-2 rounded-xl border-2 border-ink bg-paper px-3 py-2 font-medium text-ink shadow-lift"
+            >
+              <Icon size={15} className="shrink-0 text-coral-dark" />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <footer className="relative flex items-center justify-center gap-5 px-6 pb-6">
+        <Link
+          href="/safety"
+          className="text-sm font-medium text-ink-soft underline decoration-ink/20 decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-coral"
+        >
+          Safety &amp; privacy
+        </Link>
+        <button
+          type="button"
+          onClick={() => setAccountOpen(true)}
+          className="text-sm font-medium text-ink-soft underline decoration-ink/20 decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-coral"
+        >
+          {isAnonymous ? "Sign in" : accountEmail ?? "Account"}
+        </button>
+      </footer>
+
+      {accountOpen && (
+        <AuthDialog
+          open
+          initialMode="signin"
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
+    </main>
   );
 }

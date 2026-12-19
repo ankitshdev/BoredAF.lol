@@ -1,14 +1,24 @@
 {
-  "name": "rt",
+  "name": "boredaf",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:backend": "node scripts/backend-e2e.mjs",
+    "test:ui": "node scripts/ui-smoke.mjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.1",
+    "@supabase/supabase-js": "^2.120.1",
+    "lucide-react": "^1.93.0",
+    "maplibre-gl": "^6.22.0",
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -20,7 +30,9 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.176.0"
   }
 }
