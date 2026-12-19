@@ -403,13 +403,13 @@
         // If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
         "email_optional": false
       },
-      // Google OAuth. Disabled by default so local development works without
-      // Google credentials. To test locally: create a Google OAuth web client
-      // with redirect URI http://127.0.0.1:54321/auth/v1/callback, export
-      // SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID / _SECRET, set enabled: true,
-      // then run `supabase stop && supabase start`.
+      // Google OAuth. Needs a Google OAuth web client with redirect URI
+      // http://127.0.0.1:54321/auth/v1/callback and
+      // SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID / _SECRET set in the gitignored
+      // supabase/.env (or exported), then `supabase stop && supabase start`.
+      // Without them, Google sign-in fails but everything else works.
       "google": {
-        "enabled": false,
+        "enabled": true,
         "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
         // DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
         "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
