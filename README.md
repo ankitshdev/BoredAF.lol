@@ -42,6 +42,7 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 | Random priority | Waiting pass holders are matched first in `join_random_queue()` (then same country, then longest waiting) | Built |
 | Keep chatting | Either side's pass unlocks it; both must accept; kept chats close after 30 min of silence | Built |
 | Busy mode | `app_settings.realtime_pass_only`: Realtime only for pass holders, free users poll (chat 2.5 s, app 3 s, Nearby 30 s) | Built |
+| Admin dashboard | `/admin` (users in `public.admins` only): live counts, last 7 days of reports with Ban/Unban (`banned_users`, sticks across sessions), busy mode switch | Built |
 | Cosmetics | Avatar frames (sunburst, hearts, crown), map pin colours (mint, lilac, sky, butter) and sticker packs (party, chill) | Built |
 | Early access | New features before everyone else | Planned |
 | Match filters | Same-country only, region/country preference, newly joined first | Deferred until demand |

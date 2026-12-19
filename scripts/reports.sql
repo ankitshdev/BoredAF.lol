@@ -1,7 +1,7 @@
 -- Moderation review: reports from the last 7 days, worst first.
 -- Run: npm run reports   (read-only, against the linked cloud project)
--- Act on someone with block/ban tooling or by deactivating their session:
---   update public.sessions set is_active = false where user_id = '<id>';
+-- Ban or unban people from the /admin dashboard (admins only). Add an admin:
+--   insert into public.admins (user_id) values ('<auth user id>');
 select
   r.reported_user_id                                   as user_id,
   s.nickname,

@@ -833,6 +833,43 @@ async function main() {
     u1PartnerAfter.data
   );
 
+  console.log("\n9. Admin dashboard");
+  const adm = await newUser("Admin");
+  const zed = await newUser("Zed");
+  const addAdmin = await rest(SERVICE, "POST", "/rest/v1/admins", { user_id: adm.id });
+  check("service can add an admin", addAdmin.ok, addAdmin.data);
+  check("is_admin true for admin", (await rpc(adm.token, "is_admin")).data === true);
+  check("is_admin false for others", (await rpc(zed.token, "is_admin")).data === false);
+  for (const [fn, args] of [
+    ["admin_overview", {}],
+    ["admin_set_ban", { p_user_id: adm.id, p_banned: true }],
+    ["admin_set_busy_mode", { p_on: true }],
+  ]) {
+    const r = await rpc(zed.token, fn, args);
+    check(`non-admin refused: ${fn}`, !r.ok, r.data);
+  }
+  const admTables = await rest(zed.token, "GET", "/rest/v1/banned_users?select=*");
+  check("ban list not readable by users", !admTables.ok || admTables.data.length === 0, admTables.data);
+  const overview = await rpc(adm.token, "admin_overview");
+  check("admin sees overview", overview.ok && typeof overview.data?.online === "number" && Array.isArray(overview.data?.reports), overview.data);
+  const selfBan = await rpc(adm.token, "admin_set_ban", { p_user_id: adm.id, p_banned: true });
+  check("admin cannot ban self", !selfBan.ok, selfBan.data);
+  const ban = await rpc(adm.token, "admin_set_ban", { p_user_id: zed.id, p_banned: true });
+  check("admin bans user", ban.ok, ban.data);
+  const zedBack = await rpc(zed.token, "create_session", { p_nickname: zed.nick, p_age_confirmed: true });
+  check("banned user cannot start a session", !zedBack.ok && /banned/.test(JSON.stringify(zedBack.data)), zedBack.data);
+  const zedHb = await rpc(zed.token, "heartbeat");
+  const zedNearby = await rpc(zed.token, "nearby_users", { p_lat: 52.52, p_lng: 13.405, p_radius_m: 5000 });
+  check("banned user sees nobody", (zedNearby.data || []).length === 0, { zedHb: zedHb.data, zedNearby: zedNearby.data });
+  const busyOn = await rpc(adm.token, "admin_set_busy_mode", { p_on: true });
+  const busyRead = await rpc(adm.token, "admin_overview");
+  check("admin turns busy mode on", busyOn.ok && busyRead.data?.busy_mode === true, busyRead.data?.busy_mode);
+  await rpc(adm.token, "admin_set_busy_mode", { p_on: false });
+  check("admin turns busy mode off", (await rpc(adm.token, "admin_overview")).data?.busy_mode === false);
+  const unban = await rpc(adm.token, "admin_set_ban", { p_user_id: zed.id, p_banned: false });
+  const zedAgain = await rpc(zed.token, "create_session", { p_nickname: zed.nick, p_age_confirmed: true });
+  check("unbanned user can start a session again", unban.ok && zedAgain.ok, zedAgain.data);
+
   console.log(`\nResult: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
 }
