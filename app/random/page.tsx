@@ -11,6 +11,7 @@ import {
   RANDOM_POLL_INTERVAL_MS,
 } from "@/lib/constants";
 import type { JoinQueueResult } from "@/lib/types";
+import { InviteFriends } from "@/components/invite-friends";
 import { Button, ErrorState, Spinner } from "@/components/ui";
 
 type Phase = "joining" | "waiting" | "nobody" | "error";
@@ -331,6 +332,7 @@ export default function RandomPage() {
               Cancel
             </Button>
           </div>
+          {phase === "nobody" && <InviteFriends className="mt-6" />}
         </div>
       )}
     </main>

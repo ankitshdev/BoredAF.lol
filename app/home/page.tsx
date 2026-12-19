@@ -16,6 +16,7 @@ import { AuthDialog } from "@/components/auth-dialog";
 import { Avatar } from "@/components/avatar";
 import { PassBadge } from "@/components/pass-badge";
 import { LegalLinks } from "@/components/legal-links";
+import { InviteFriends } from "@/components/invite-friends";
 import { LEGAL } from "@/lib/legal";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
@@ -341,6 +342,8 @@ export default function HomePage() {
             />
           </button>
         )}
+
+        <InviteFriends variant="card" />
       </section>
 
       <p className="mt-6 text-center text-xs font-medium text-ink-soft/80">
@@ -353,7 +356,7 @@ export default function HomePage() {
 
       <div aria-hidden="true" className="hidden sm:block sm:flex-1" />
 
-      <footer className="mt-8 flex flex-col items-center gap-4">
+      <footer className="mt-auto flex flex-col items-center gap-4 pt-8">
         <section
           aria-label="Sponsors"
           className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 rounded-2xl border border-ink/10 bg-transparent px-2.5 py-1.5 sm:gap-x-2 sm:rounded-full sm:px-3"

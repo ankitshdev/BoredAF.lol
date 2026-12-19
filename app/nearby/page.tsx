@@ -44,6 +44,7 @@ import {
   Spinner,
   StatusDot,
 } from "@/components/ui";
+import { InviteFriends } from "@/components/invite-friends";
 
 const NearbyMap = dynamic(() => import("@/components/nearby-map"), {
   ssr: false,
@@ -832,6 +833,7 @@ export default function NearbyPage() {
                     <Shuffle size={14} />
                     Start Random Chat
                   </Button>
+                  <InviteFriends className="mt-1" />
                 </div>
               </div>
             )}

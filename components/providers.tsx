@@ -14,6 +14,7 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { BellRing, ChevronLeft, ChevronRight } from "lucide-react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { randomNickname } from "@/lib/nickname";
+import { captureReferral, takeReferral } from "@/lib/referral";
 import { friendlyError } from "@/lib/errors";
 import {
   PASS_CHAT_REQUEST_TTL_MS,
@@ -179,6 +180,9 @@ function freshNickname(previous: string): string {
 
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
+
+  // Remember an invite code from /?ref=... until setup completes.
+  useEffect(() => captureReferral(), []);
 
   const [status, setStatus] = useState<Status>("loading");
   const [userId, setUserId] = useState<string | null>(null);
@@ -733,6 +737,14 @@ export function Providers({ children }: { children: ReactNode }) {
         p_city: newRegion?.city?.trim() || null,
       });
       if (error) throw new Error(friendlyError(error));
+
+      // Arrived via someone's invite link? Credit them (server ignores
+      // invalid codes, self-referrals and accounts older than a day).
+      const referral = takeReferral();
+      if (referral) {
+        // .then() is required: supabase-js only sends the request when awaited.
+        void supabase.rpc("claim_referral", { p_code: referral }).then(() => {});
+      }
 
       const { data: sessionRow } = await supabase
         .from("sessions")

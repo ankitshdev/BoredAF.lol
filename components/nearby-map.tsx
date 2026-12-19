@@ -33,12 +33,12 @@ const LOCAL_BEARING = -10;
 const OPENFREEMAP_TILES = "https://tiles.openfreemap.org/planet";
 const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 
-const ROAD_CASING = "#e6b58f";
+const ROAD_CASING = "#efd3b8";
 const ROAD_FILL = "#fffdf8";
-const ROAD_MAJOR_CASING = "#e0552f";
-const ROAD_MAJOR_FILL = "#ff8a5c";
-const ROAD_SECONDARY_CASING = "#e3a577";
-const ROAD_SECONDARY_FILL = "#ffd166";
+const ROAD_MAJOR_CASING = "#f0b48e";
+const ROAD_MAJOR_FILL = "#ffd9b0";
+const ROAD_SECONDARY_CASING = "#eccaa8";
+const ROAD_SECONDARY_FILL = "#fff1d1";
 const INK = "#201a2b";
 const INK_SOFT = "#625a72";
 const LABEL_HALO = "#fff7ec";
@@ -67,7 +67,7 @@ const MAP_STYLE: StyleSpecification = {
     {
       id: "background",
       type: "background",
-      paint: { "background-color": "#fff3e0" },
+      paint: { "background-color": "#fff7ec" },
     },
     {
       id: "landcover-wood",
@@ -99,7 +99,7 @@ const MAP_STYLE: StyleSpecification = {
       source: "openmaptiles",
       "source-layer": "landuse",
       filter: ["==", ["get", "class"], "residential"],
-      paint: { "fill-color": "#ffe8cf", "fill-opacity": 0.55 },
+      paint: { "fill-color": "#ffeedd", "fill-opacity": 0.4 },
     },
     {
       id: "landuse-school-hospital",
@@ -217,7 +217,7 @@ const MAP_STYLE: StyleSpecification = {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": ROAD_SECONDARY_CASING,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 16, 8],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 16, 6],
       },
     },
     {
@@ -234,7 +234,7 @@ const MAP_STYLE: StyleSpecification = {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": ROAD_SECONDARY_FILL,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 16, 5.5],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 16, 4],
       },
     },
     {
@@ -247,7 +247,7 @@ const MAP_STYLE: StyleSpecification = {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": ROAD_MAJOR_CASING,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.4, 16, 10],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.2, 16, 7.5],
       },
     },
     {
@@ -264,7 +264,7 @@ const MAP_STYLE: StyleSpecification = {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": ROAD_MAJOR_FILL,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.7, 16, 7],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 16, 5.5],
       },
     },
     {
@@ -324,16 +324,19 @@ const MAP_STYLE: StyleSpecification = {
       type: "symbol",
       source: "openmaptiles",
       "source-layer": "place",
-      minzoom: 10,
+      minzoom: 11.5,
       filter: ["in", ["get", "class"], ["literal", ["suburb", "quarter", "neighbourhood", "village", "hamlet"]]],
       layout: {
         "text-field": ENGLISH_NAME,
         "text-font": ["Noto Sans Regular"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 15, 13],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 11.5, 9.5, 15, 12],
         "text-max-width": 8,
+        // Thin out dense area labels (e.g. numbered city sectors).
+        "text-padding": 14,
       },
       paint: {
         "text-color": INK_SOFT,
+        "text-opacity": 0.75,
         "text-halo-color": LABEL_HALO,
         "text-halo-width": 1.8,
       },
@@ -703,7 +706,7 @@ export default function NearbyMap({
         source: "radius",
         paint: {
           "line-color": "#ff6a3d",
-          "line-width": 1.6,
+          "line-width": 2,
           "line-dasharray": [2, 2],
         },
       });
