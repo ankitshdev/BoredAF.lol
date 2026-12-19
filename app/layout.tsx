@@ -41,6 +41,27 @@ export const viewport: Viewport = {
   themeColor: "#fff7ec",
 };
 
+// Structured data for search engines and AI assistants (every page).
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "BoredAF.lol",
+  url: "https://boredaf.lol",
+  description:
+    "Free, anonymous text chat with strangers nearby or at random. No signup, no download. Adults 18+ only.",
+  applicationCategory: "SocialNetworkingApplication",
+  operatingSystem: "Web",
+  offers: [
+    { "@type": "Offer", name: "Free chat", price: "0", priceCurrency: "USD" },
+    {
+      "@type": "Offer",
+      name: "Weekly Pass (one-time, 7 days)",
+      price: "2.99",
+      priceCurrency: "USD",
+    },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -52,6 +73,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
         className="flex min-h-full flex-col bg-cream font-sans text-ink"
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         <Providers>{children}</Providers>
         <Script
           defer
