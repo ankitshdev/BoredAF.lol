@@ -38,6 +38,7 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 | Wider reach | 100 km nearby ring (free is capped at 50 km) + Region hop to browse a curated list of cities without sharing GPS | Built |
 | More Say Hi | Double limits: 5 → 10 requests per 2 minutes, 3 → 6 pending, and 5-minute request expiry instead of 1 minute | Built |
 | Longer conversations | 3-minute idle timeout instead of 60 s when either participant has a pass | Built |
+| Custom nickname | Pick your own name (free users get generated Adjective+Animal names, enforced server-side); switches back to a random name when the pass expires (pg_cron every minute + `sync_my_nickname()`) | Built |
 | Cosmetics | Avatar frames (sunburst, hearts, crown), map pin colours (mint, lilac, sky, butter) and sticker packs (party, chill) | Built |
 | Early access | New features before everyone else | Planned |
 | Match filters | Same-country only, region/country preference, newly joined first | Deferred until demand |

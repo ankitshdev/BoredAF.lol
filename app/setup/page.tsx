@@ -18,7 +18,9 @@ export default function SetupPage() {
     completeSetup,
     isAnonymous,
     accountEmail,
+    pass,
   } = useAppState();
+  const canPickName = pass?.active === true;
   const router = useRouter();
 
   const [authOpen, setAuthOpen] = useState(false);
@@ -128,10 +130,11 @@ export default function SetupPage() {
                 id="nickname"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
+                readOnly={!canPickName}
                 maxLength={24}
                 autoComplete="off"
                 spellCheck={false}
-                className="h-12 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-base font-semibold outline-none transition-shadow focus:shadow-[3px_3px_0_0_var(--color-coral)]"
+                className="h-12 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-base font-semibold outline-none transition-shadow focus:shadow-[3px_3px_0_0_var(--color-coral)] read-only:bg-paper"
               />
               <button
                 type="button"
@@ -144,8 +147,9 @@ export default function SetupPage() {
               </button>
             </div>
             <p className="mt-1.5 text-xs text-ink-soft">
-              This is the only name others will see. Each new session gets a
-              fresh random name, and you can change it anytime.
+              {canPickName
+                ? "This is the only name others will see. Your Weekly Pass lets you pick any name."
+                : "This is the only name others will see. Shuffle for another random name; picking your own is a Weekly Pass perk."}
             </p>
           </div>
 

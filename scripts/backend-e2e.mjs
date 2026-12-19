@@ -69,8 +69,10 @@ async function newUser(label) {
   if (!res.ok || !data.access_token) throw new Error(`signup failed: ${JSON.stringify(data)}`);
   const token = data.access_token;
   const id = data.user.id;
-  // Use unique-ish nicknames so the script can run repeatedly.
-  const nick = `${label}${Math.floor(Math.random() * 9000 + 1000)}`;
+  // Generated-style nicknames (custom ones need a Weekly Pass); the label
+  // picks the adjective so each test user is recognisable.
+  const adjectives = { Alice: "Curious", Bob: "Brave", Cara: "Calm" };
+  const nick = `${adjectives[label] ?? "Lucky"}Otter${Math.floor(Math.random() * 90 + 10)}`;
   const s = await rpc(token, "create_session", { p_nickname: nick, p_age_confirmed: true });
   if (!s.ok) throw new Error(`create_session failed: ${JSON.stringify(s.data)}`);
   return { token, id, nick };
@@ -87,6 +89,17 @@ async function main() {
   // Bad nickname rejected.
   const badNick = await rpc(c.token, "update_nickname", { p_nickname: "!!" });
   check("invalid nickname rejected", !badNick.ok, badNick.status);
+
+  // Custom nicknames are a Weekly Pass perk, and sessions can only be
+  // changed through RPCs (no direct table writes).
+  const customNick = await rpc(c.token, "update_nickname", { p_nickname: "Cara Custom" });
+  check("custom nickname needs a pass", !customNick.ok, customNick.status);
+  const directWrite = await fetch(`${URL}/rest/v1/sessions?user_id=eq.${c.id}`, {
+    method: "PATCH",
+    headers: { apikey: ANON, Authorization: `Bearer ${c.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname: "Sneaky Edit" }),
+  });
+  check("direct session update blocked", !directWrite.ok, directWrite.status);
 
   // Bad age confirmation rejected.
   const d = await rest(

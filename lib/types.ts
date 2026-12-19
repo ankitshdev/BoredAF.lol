@@ -3,6 +3,8 @@
 export interface SessionRow {
   user_id: string;
   nickname: string;
+  /** True for a pass holder's chosen name; reset to random when the pass ends. */
+  nickname_is_custom: boolean;
   age_confirmed: boolean;
   is_active: boolean;
   created_at: string;

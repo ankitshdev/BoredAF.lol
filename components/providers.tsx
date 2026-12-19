@@ -415,7 +415,15 @@ export function Providers({ children }: { children: ReactNode }) {
     const delay =
       Math.max(0, new Date(passExpiresAt).getTime() - Date.now()) + 1000;
     if (delay > 2_147_483_647) return;
-    const handle = window.setTimeout(() => void refreshPass(), delay);
+    const handle = window.setTimeout(() => {
+      void refreshPass();
+      // Pass over: a chosen nickname switches back to a random one.
+      void getSupabase()
+        .rpc("sync_my_nickname")
+        .then(({ data }) => {
+          if (typeof data === "string") setNickname(data);
+        });
+    }, delay);
     return () => window.clearTimeout(handle);
   }, [passExpiresAt, refreshPass]);
 
@@ -468,7 +476,12 @@ export function Providers({ children }: { children: ReactNode }) {
         // stored identity is kept, but nobody carries the same name
         // from one visit to the next).
         let sessionNickname = (sessionRow as SessionRow).nickname;
-        if (newBrowserSession) {
+        if ((sessionRow as SessionRow).nickname_is_custom) {
+          // A pass holder keeps their chosen name; the server swaps it for
+          // a random one if the pass has expired.
+          const { data: synced } = await supabase.rpc("sync_my_nickname");
+          if (typeof synced === "string") sessionNickname = synced;
+        } else if (newBrowserSession) {
           const nextName = freshNickname(sessionNickname);
           const { error: renameError } = await supabase.rpc("update_nickname", {
             p_nickname: nextName,
