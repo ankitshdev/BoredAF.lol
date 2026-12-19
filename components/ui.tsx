@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
@@ -115,10 +116,18 @@ export function Wordmark({ className = "" }: { className?: string }) {
     <span
       aria-label="BoredAF.lol"
       className={
-        "inline-flex items-center font-display text-xl font-extrabold tracking-tight text-ink " +
+        "inline-flex items-center gap-2 font-display text-xl font-extrabold tracking-tight text-ink " +
         className
       }
     >
+      <Image
+        src="/brand/boredaf-icon.svg"
+        alt=""
+        width={32}
+        height={32}
+        priority
+        className="h-8 w-8 shrink-0"
+      />
       <span aria-hidden="true" className="inline-flex items-center">
         BoredAF
         <span className="relative mx-[1.5px] flex h-2.5 w-2.5 translate-y-[0.16em]">

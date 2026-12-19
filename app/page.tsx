@@ -49,17 +49,18 @@ export default function LandingPage() {
         className="pointer-events-none absolute -bottom-24 right-1/4 h-56 w-56 rounded-full bg-[#b8f2d0]/70 blur-2xl"
       />
 
-      <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-10">
-        <header>
+      {/* Phones/tablets: one column. Desktop: copy + CTA left, illustration right. */}
+      <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-10 short:py-6 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:px-10">
+        <header className="lg:col-start-1">
           <Wordmark />
         </header>
 
-        <h1 className="mt-7 font-display text-[2.6rem] font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
+        <h1 className="mt-7 text-balance font-display text-[clamp(2.2rem,11vw,2.6rem)] font-extrabold leading-[1.04] tracking-tight text-ink short:mt-5 sm:text-5xl lg:col-start-1 lg:text-6xl">
           Bored?
           <br />
           Someone <span className="marker-highlight">nearby</span> is too.
         </h1>
-        <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft">
+        <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft short:mt-3 lg:col-start-1 lg:text-lg">
           Meet strangers nearby or chat with someone random. No signup to chat.
           No downloads. Just conversations.
         </p>
@@ -67,12 +68,12 @@ export default function LandingPage() {
         {/* Playful little radar illustration */}
         <div
           aria-hidden="true"
-          className="relative mt-7 h-56 overflow-hidden rounded-3xl border-2 border-ink bg-paper shadow-pop"
+          className="relative mt-7 h-56 shrink-0 overflow-hidden rounded-3xl border-2 border-ink bg-paper shadow-pop short:mt-5 short:h-40 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:mt-0 lg:h-[26rem] lg:self-center"
         >
-          <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-lilac/50" />
-          <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-butter/60" />
-          <div className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15" />
-          <div className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15" />
+          <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-lilac/50 lg:h-56 lg:w-56" />
+          <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-butter/60 lg:h-64 lg:w-64" />
+          <div className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15 short:h-36 short:w-36 lg:h-80 lg:w-80" />
+          <div className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-ink/15 short:h-20 short:w-20 lg:h-48 lg:w-48" />
 
           {/* Your marker */}
           <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5">
@@ -118,7 +119,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="mt-7">
+        <div className="mt-7 short:mt-5 lg:col-start-1">
           {status === "error" ? (
             <ErrorState
               title="Can't start right now"
@@ -143,7 +144,7 @@ export default function LandingPage() {
           )}
         </div>
 
-        <ul className="mt-7 grid grid-cols-2 gap-2.5 text-sm">
+        <ul className="mt-7 grid grid-cols-2 gap-2.5 text-sm short:mt-5 lg:col-start-1">
           {FEATURES.map(({ icon: Icon, label }) => (
             <li
               key={label}

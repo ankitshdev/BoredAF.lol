@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+/* Short viewports (small phones, landscape): tighten vertical spacing. */
+@custom-variant short (@media (max-height: 700px));
+
 :root {
   --background: #fff7ec;
   --foreground: #201a2b;
