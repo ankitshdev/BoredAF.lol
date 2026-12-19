@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
+import { SIGNUP_PENDING_KEY } from "@/lib/analytics";
 import { Button, ErrorState, Spinner, Wordmark } from "@/components/ui";
 
 /**
@@ -32,6 +33,26 @@ export default function AuthCallbackPage() {
         hash.get("error_description") ??
         url.searchParams.get("error") ??
         hash.get("error");
+      // Sign-up tried to link a Google account that already has a BoredAF
+      // account: sign into that account instead of failing.
+      const errorCode =
+        url.searchParams.get("error_code") ?? hash.get("error_code");
+      if (
+        errorCode === "identity_already_exists" ||
+        errorDescription?.includes("already linked")
+      ) {
+        try {
+          localStorage.removeItem(SIGNUP_PENDING_KEY);
+        } catch {
+          // No storage: nothing to clear.
+        }
+        const { error: oauthError } = await getSupabase().auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: `${window.location.origin}/auth/callback` },
+        });
+        if (oauthError) setError(friendlyError(oauthError, "Could not sign you in."));
+        return;
+      }
       if (errorDescription) {
         setError(errorDescription);
         return;
