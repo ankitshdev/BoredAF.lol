@@ -61,6 +61,8 @@ interface AppState {
   /** Weekly Pass status + effective cosmetics, or null while loading. */
   pass: PassInfo | null;
   refreshPass: () => Promise<void>;
+  /** False in busy mode for free users: no Realtime, screens poll instead. */
+  realtimeAllowed: boolean;
   activateDevPass: () => Promise<void>;
   setCosmetics: (patch: Partial<Cosmetics>) => Promise<Cosmetics>;
   refreshActiveMatch: () => Promise<void>;
@@ -240,6 +242,13 @@ export function Providers({ children }: { children: ReactNode }) {
   const [activeMatch, setActiveMatch] = useState<ActiveMatch | null>(null);
   const activeMatchSeqRef = useRef(0);
   const [pass, setPass] = useState<PassInfo | null>(null);
+  // Busy mode (app_settings.realtime_pass_only): live connections are kept
+  // for pass holders so a capped Realtime plan serves paying users first.
+  // null until get_app_flags answers, so nobody grabs a slot before we know.
+  const [realtimePassOnly, setRealtimePassOnly] = useState<boolean | null>(null);
+  const realtimeAllowed =
+    realtimePassOnly === false || (realtimePassOnly === true && pass?.active === true);
+  const [appLive, setAppLive] = useState(false);
 
   const toast = useCallback((message: string, type: Toast["type"] = "info") => {
     const id = ++toastId;
@@ -400,7 +409,7 @@ export function Providers({ children }: { children: ReactNode }) {
   // New messages reset the active conversation's 60s idle countdown, so
   // refresh the shortcut whenever a message lands in that conversation.
   useEffect(() => {
-    if (status !== "ready" || !userId || !activeMatchId) return;
+    if (status !== "ready" || !userId || !activeMatchId || !realtimeAllowed) return;
     const supabase = getSupabase();
     const channel = supabase
       .channel(`active-match:${activeMatchId}`)
@@ -418,18 +427,30 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [status, userId, activeMatchId, refreshActiveMatch]);
+  }, [status, userId, activeMatchId, refreshActiveMatch, realtimeAllowed]);
 
   // Weekly Pass status: load when the session is ready, refresh on focus
   // and periodically so admin grants / expiries show up, and wake up right
   // when the current pass expires so perks fall back promptly.
   useEffect(() => {
     if (status !== "ready" || !userId) return;
-    const initial = window.setTimeout(() => void refreshPass(), 0);
+    const refreshAll = () => {
+      void refreshPass();
+      void getSupabase()
+        .rpc("get_app_flags")
+        .then(({ data, error }) =>
+          // On error assume busy mode is off rather than leaving everyone without Realtime.
+          setRealtimePassOnly(
+            !error &&
+              (data as { realtime_pass_only?: boolean } | null)?.realtime_pass_only === true
+          )
+        );
+    };
+    const initial = window.setTimeout(refreshAll, 0);
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refreshPass();
+      if (document.visibilityState === "visible") refreshAll();
     }, PASS_POLL_INTERVAL_MS);
-    const onFocus = () => void refreshPass();
+    const onFocus = refreshAll;
     window.addEventListener("focus", onFocus);
     return () => {
       window.clearTimeout(initial);
@@ -591,7 +612,7 @@ export function Providers({ children }: { children: ReactNode }) {
    *  - new matches from random matchmaking (either side)
    */
   useEffect(() => {
-    if (status !== "ready" || !userId) return;
+    if (status !== "ready" || !userId || !realtimeAllowed) return;
     const supabase = getSupabase();
 
     const gotoChat = (matchId: string | null | undefined) => {
@@ -717,12 +738,68 @@ export function Providers({ children }: { children: ReactNode }) {
         },
         () => void refreshActiveMatch()
       )
-      .subscribe();
+      .subscribe((channelStatus) => setAppLive(channelStatus === "SUBSCRIBED"));
 
     return () => {
+      setAppLive(false);
       void supabase.removeChannel(channel);
     };
-  }, [status, userId, router, toast, refreshQueue, refreshActiveMatch]);
+  }, [status, userId, router, toast, refreshQueue, refreshActiveMatch, realtimeAllowed]);
+
+  // Polling backup while the app channel is not live (busy mode for free
+  // users, or Realtime unavailable): pick up new chat requests and new
+  // conversations so nobody misses an accepted Say Hi or a random match.
+  // shortcut: sender-side declined/expired toasts only arrive over Realtime.
+  const queueIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    queueIdsRef.current = new Set(queue.map((request) => request.id));
+  }, [queue]);
+  const knownMatchRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (activeMatchId) knownMatchRef.current = activeMatchId;
+  }, [activeMatchId]);
+  useEffect(() => {
+    if (status !== "ready" || !userId || appLive) return;
+    const supabase = getSupabase();
+    let cancelled = false;
+    const tick = async () => {
+      if (document.hidden) return;
+      const [{ data: requests }, { data: match }] = await Promise.all([
+        supabase.rpc("list_pending_chat_requests"),
+        supabase
+          .from("matches")
+          .select("id, created_at")
+          .eq("status", "active")
+          .or(`user_one.eq.${userId},user_two.eq.${userId}`)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      if (cancelled) return;
+      const fresh = ((requests ?? []) as PendingChatRequest[]).some(
+        (request) => !queueIdsRef.current.has(request.id)
+      );
+      if (fresh) {
+        void refreshQueue(window.location.pathname.startsWith("/chat/") ? "keep" : "new");
+      }
+      const row = match as { id: string; created_at: string } | null;
+      const matchId = row?.id ?? null;
+      if (matchId && matchId !== knownMatchRef.current) {
+        knownMatchRef.current = matchId;
+        void refreshActiveMatch();
+        // Only jump into brand-new chats, like the Realtime path does.
+        const isNew = Date.now() - new Date(row!.created_at).getTime() < 60_000;
+        if (isNew && window.location.pathname !== `/chat/${matchId}`) {
+          router.replace(`/chat/${matchId}`);
+        }
+      }
+    };
+    const interval = window.setInterval(() => void tick(), 3_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [status, userId, appLive, refreshQueue, refreshActiveMatch, router]);
 
   /** First queue load once the session is ready. */
   useEffect(() => {
@@ -908,6 +985,7 @@ export function Providers({ children }: { children: ReactNode }) {
         activeMatch,
         pass,
         refreshPass,
+        realtimeAllowed,
         activateDevPass,
         setCosmetics,
         refreshActiveMatch,

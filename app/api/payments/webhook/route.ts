@@ -13,6 +13,8 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
  * - Fulfills `payment.succeeded` by calling the service_role-only
  *   `fulfill_dodo_pass` RPC, which records the payment id once and grants
  *   (or extends) the 7-day Weekly Pass. Duplicate deliveries are safe.
+ * - On a full `refund.succeeded`, calls `revoke_dodo_pass` to take that
+ *   payment's days back off the pass.
  * - Returns 5xx on transient database errors so Dodo retries the delivery.
  */
 export const dynamic = "force-dynamic";
@@ -71,6 +73,24 @@ export async function POST(request: Request) {
     event.data && typeof event.data === "object" && !Array.isArray(event.data)
       ? (event.data as Record<string, unknown>)
       : null;
+
+  if (type === "refund.succeeded") {
+    // Full refund: take that payment's days back off the pass. Partial
+    // refunds keep the pass. Payments we never fulfilled are a no-op.
+    const refundedPaymentId = data ? firstString(data.payment_id) : null;
+    if (!refundedPaymentId || data?.is_partial === true) {
+      return json({ received: true, ignored: true }, 200);
+    }
+    const { data: revoked, error: revokeError } = await admin.rpc(
+      "revoke_dodo_pass",
+      { p_payment_id: refundedPaymentId }
+    );
+    if (revokeError) {
+      console.error("[payments/webhook] revoke_dodo_pass failed:", revokeError.message);
+      return json({ error: "revoke_failed" }, 500);
+    }
+    return json({ received: true, revoked }, 200);
+  }
 
   if (type !== "payment.succeeded") {
     // Other events (payment.failed, payment.cancelled, etc.) don't change

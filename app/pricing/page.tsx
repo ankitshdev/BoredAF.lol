@@ -27,6 +27,8 @@ const SECTIONS = [
       "Double Say Hi: 10 requests per 2 minutes, 6 waiting, and requests last 5 minutes instead of 1.",
       "Longer chats: 3 minutes before an idle conversation closes, instead of 60 seconds.",
       "Pick your own nickname. It switches back to a random one when the pass ends.",
+      "Priority in Random Chat: when several people are waiting, pass holders are matched first.",
+      "Keep chatting: agree with the other person to keep a chat open without the reply timer.",
       "Cosmetics: avatar frames, map pin colours and sticker packs.",
     ],
   },

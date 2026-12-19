@@ -22,6 +22,7 @@ const PERKS = [
   "2× Say Hi limits with 5-minute expiry",
   "3-minute chat idle timeout",
   "Pick your own nickname",
+  "Priority matching + Keep chatting in Random",
   "Avatar frames, pin colours & sticker packs",
 ] as const;
 

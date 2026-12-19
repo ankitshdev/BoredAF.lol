@@ -74,6 +74,7 @@ export default function NearbyPage() {
     toast,
     activeMatch,
     pass,
+    realtimeAllowed,
   } = useAppState();
   const router = useRouter();
   const geo = useGeolocation();
@@ -306,7 +307,8 @@ export default function NearbyPage() {
       );
     };
 
-    const channel = supabase
+    // Busy mode (free users): no live channel; the timer below still refreshes.
+    const channel = !realtimeAllowed ? null : supabase
       .channel(`nearby:${userId}`)
       .on(
         "postgres_changes",
@@ -351,9 +353,9 @@ export default function NearbyPage() {
     return () => {
       clearTimeout(debounce);
       clearInterval(poll);
-      void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
     };
-  }, [status, userId, centerLat, centerLng, fetchNearby]);
+  }, [status, userId, centerLat, centerLng, fetchNearby, realtimeAllowed]);
 
   const sendHi = async (user: NearbyUser) => {
     if (sendingTo) return;

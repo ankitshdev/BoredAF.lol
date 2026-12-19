@@ -79,7 +79,8 @@ function ChatConversation() {
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId;
   const router = useRouter();
-  const { status, userId, errorMessage, retry, toast, pass } = useAppState();
+  const { status, userId, errorMessage, retry, toast, pass, realtimeAllowed } =
+    useAppState();
   const quickStickers = stickersForPack(pass?.cosmetics.sticker_pack);
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -302,7 +303,7 @@ function ChatConversation() {
 
   // Realtime: new messages, conversation end, typing broadcast.
   useEffect(() => {
-    if (loadState !== "ready" || !matchId) return;
+    if (loadState !== "ready" || !matchId || !realtimeAllowed) return;
     const supabase = getSupabase();
 
     const channel = supabase
@@ -386,7 +387,26 @@ function ChatConversation() {
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       void supabase.removeChannel(channel);
     };
-  }, [loadState, matchId, userId, refetchMessages]);
+  }, [loadState, matchId, userId, refetchMessages, realtimeAllowed]);
+
+  // Polling backup whenever the channel isn't live (busy mode for free
+  // users, or Realtime down): messages (incl. seen/hearts) and chat status.
+  useEffect(() => {
+    if (loadState !== "ready" || !matchId || channelOk || ended) return;
+    const interval = window.setInterval(() => {
+      if (document.hidden) return;
+      void refetchMessages();
+      void getSupabase()
+        .from("matches")
+        .select("*")
+        .eq("id", matchId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setMatch(data as MatchRow);
+        });
+    }, 2_500);
+    return () => window.clearInterval(interval);
+  }, [loadState, matchId, channelOk, ended, refetchMessages]);
 
   // Read receipts: mark their messages seen while this tab is visible.
   const hasUnread = messages.some(
@@ -697,13 +717,14 @@ function ChatConversation() {
             {partner?.hasPass && <PassBadge />}
           </div>
           <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-soft">
-            <StatusDot online={channelOk && !ended} />
+            <StatusDot online={(channelOk || !realtimeAllowed) && !ended} />
             {/* Status (only when not live), region, distance: dot-separated. */}
             <span className="flex min-w-0 items-center [&>*+*]:before:mx-1.5 [&>*+*]:before:text-ink/20 [&>*+*]:before:content-['·']">
               {ended ? (
                 <span className="shrink-0">Conversation ended</span>
               ) : (
-                !channelOk && <span className="shrink-0">Reconnecting…</span>
+                realtimeAllowed &&
+              !channelOk && <span className="shrink-0">Reconnecting…</span>
               )}
               {partner && (
                 <PersonRegion
