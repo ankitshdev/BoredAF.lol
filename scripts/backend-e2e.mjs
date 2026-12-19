@@ -585,6 +585,23 @@ async function main() {
     seenP
   );
 
+  // Region hop: only pass holders may search around another point.
+  // T is ~80 km from P and Q; search right on top of T with a 5 km ring.
+  const pHop = await rpc(p.token, "nearby_users", { p_lat: 53.24, p_lng: 13.405, p_radius_m: 5000 });
+  check(
+    "pass holder can Region hop to any point",
+    pHop.ok && (pHop.data || []).some((u) => u.user_id === t.id),
+    pHop.data
+  );
+  const qHop = await rpc(q.token, "nearby_users", { p_lat: 53.24, p_lng: 13.405, p_radius_m: 5000 });
+  check(
+    "free user cannot hop: searched around own location",
+    qHop.ok &&
+      !(qHop.data || []).some((u) => u.user_id === t.id) &&
+      (qHop.data || []).some((u) => u.user_id === p.id),
+    qHop.data
+  );
+
   for (const u of [p, q, u1, u2, u3, u4, u5, u6]) {
     await rpc(u.token, "heartbeat");
   }

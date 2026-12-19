@@ -489,6 +489,7 @@ export default function NearbyMap({
   onSelect,
   onDeselect,
   recenterKey,
+  onViewChange,
 }: {
   center: { lat: number; lng: number };
   radius: number;
@@ -499,6 +500,8 @@ export default function NearbyMap({
   onSelect: (user: NearbyUser) => void;
   onDeselect: () => void;
   recenterKey: number;
+  /** Reports the map centre each time the view settles (Region hop). */
+  onViewChange?: (center: { lat: number; lng: number }) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -507,11 +510,11 @@ export default function NearbyMap({
 
   const [mapReady, setMapReady] = useState(false);
 
-  const callbacksRef = useRef({ onSelect, onDeselect });
+  const callbacksRef = useRef({ onSelect, onDeselect, onViewChange });
   const viewRef = useRef({ center, radius });
   useEffect(() => {
-    callbacksRef.current = { onSelect, onDeselect };
-  }, [onSelect, onDeselect]);
+    callbacksRef.current = { onSelect, onDeselect, onViewChange };
+  }, [onSelect, onDeselect, onViewChange]);
   useEffect(() => {
     viewRef.current = { center, radius };
   }, [center, radius]);
@@ -727,6 +730,10 @@ export default function NearbyMap({
       });
     };
     map.on("moveend", scheduleResolve);
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      callbacksRef.current.onViewChange?.({ lat: c.lat, lng: c.lng });
+    });
     map.on("resize", scheduleResolve);
 
     return () => {

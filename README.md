@@ -35,7 +35,7 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 | Perk | What the pass unlocks | Status |
 | --- | --- | --- |
 | Highlighted presence | Pass badge + subtle highlight on map pins, nearby list, request queue and chat header | Built |
-| Wider reach | 100 km nearby ring (free is capped at 50 km) + Region hop to browse a curated list of cities without sharing GPS | Built |
+| Wider reach | 100 km nearby ring (free is capped at 50 km) + Region hop to browse anywhere (pan the map and hop, or pick a city) without sharing GPS | Built |
 | More Say Hi | Double limits: 5 → 10 requests per 2 minutes, 3 → 6 pending, and 5-minute request expiry instead of 1 minute | Built |
 | Longer conversations | 3-minute idle timeout instead of 60 s when either participant has a pass | Built |
 | Custom nickname | Pick your own name (free users get generated Adjective+Animal names, enforced server-side); switches back to a random name when the pass expires (pg_cron every minute + `sync_my_nickname()`) | Built |
@@ -408,7 +408,7 @@ Reports are stored in `public.reports` and are not readable through the Data API
 
 - `public.locations` has RLS enabled and **no policies**, so the Data API can never read or write raw coordinates.
 - Discovery runs in the `nearby_users(p_lat, p_lng, p_radius_m)` SECURITY DEFINER function. It requires an active, age-confirmed caller session whose heartbeat is fresh (`< 2 min`). The UI starts at the nearest ring (`3 km`) and never widens on its own; when nobody is found it offers a manual **Widen search** button for the next ring (`3 → 10 → 20 → 50 km`, plus `100 km` for Weekly Pass holders). The radius is clamped server-side to 100 m – 50 km free / 100 km with a pass.
-- Region hop (Weekly Pass) queries `nearby_users` with a curated city coordinate from `lib/region-hop.ts` and hides the "You" pin; it never changes or shares the stored location. Say Hi still works because nearby presence is enabled, and the sender's own raw coordinates are not required for a seeded city hop.
+- Region hop (Weekly Pass) queries `nearby_users` with the map centre ("Hop to this spot") or a city from `lib/region-hop.ts` and hides the "You" pin; it never changes or shares the stored location. Say Hi still works because nearby presence is enabled, and the sender's own raw coordinates are not required for a seeded city hop.
 - Discovery results include pass-supplied fields (`has_pass`, `avatar_frame`, `pin_color`), masked to free defaults whenever `has_pass` is false. Pass look is never trusted from the browser; it comes from `effective_cosmetics()` in the database.
 - Only users who are currently discoverable appear: active session with a heartbeat within 90 s, `nearby_enabled = true`, location updated within 10 min.
 - Returned positions are rounded to 3 decimal places plus a deterministic per-user jitter of ±0.001° (roughly ±100 m), and distances are rounded to 25 m. Exact coordinates are never returned. The same obfuscation powers the city/country label fallback.
@@ -568,4 +568,4 @@ scripts/
 - Free anonymous identity lives in this browser's `localStorage`. Clearing site data or switching browsers creates a new anonymous user; sign in with an account to keep access across devices. OAuth/password-reset use PKCE, so open email links in the same browser where you started the flow.
 - Cleanup depends on pg_cron (available on Supabase Cloud and the local stack). If you disable `pg_cron`, run `select public.cleanup_stale_data();` on a schedule yourself.
 - Weekly Pass v1 checkout uses **Dodo Payments** hosted checkout and stays off until Worker secrets are set and `app_settings.pass_checkout_enabled` is turned on. One payment = one 7-day pass (no auto-renewal or subscription UI, and no self-serve refunds — use the Dodo Payments dashboard). Checkout refuses buyers who already have an active pass (409), so a renewal starts after expiry; dev activation remains available only where `allow_dev_pass_activation` is intentionally enabled (local development).
-- Region hop uses 16 curated cities in `lib/region-hop.ts`; expand the list there if needed. Pass cosmetic selection and sticker packs are cosmetic only (free-form messages are still allowed), and pass idle timeout uses the partner/idle snapshot returned when chat opens.
+- Region hop is enforced by `nearby_users`: only pass holders can search around an arbitrary point; free users are always searched around their own stored location. The 16 quick-pick cities live in `lib/region-hop.ts`. Pass cosmetic selection and sticker packs are cosmetic only (free-form messages are still allowed), and pass idle timeout uses the partner/idle snapshot returned when chat opens.

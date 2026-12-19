@@ -23,7 +23,7 @@ const SECTIONS = [
     title: "Weekly Pass perks",
     items: [
       "Pass badge and a subtle highlight on your map pin and in chats.",
-      "Wider reach: 100 km nearby range, plus Region hop to browse other cities without sharing GPS.",
+      "Wider reach: 100 km nearby range, plus Region hop to browse anywhere in the world without sharing GPS.",
       "Double Say Hi: 10 requests per 2 minutes, 6 waiting, and requests last 5 minutes instead of 1.",
       "Longer chats: 3 minutes before an idle conversation closes, instead of 60 seconds.",
       "Pick your own nickname. It switches back to a random one when the pass ends.",

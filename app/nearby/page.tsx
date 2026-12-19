@@ -9,6 +9,7 @@ import {
   Globe2,
   Hand,
   LocateFixed,
+  MapPin,
   MapPinOff,
   MessageCircle,
   Radar,
@@ -84,6 +85,8 @@ export default function NearbyPage() {
   const [radius, setRadius] = useState<number>(FREE_RADII[0]);
   const [hop, setHop] = useState<HopRegion | null>(null);
   const [hopOpen, setHopOpen] = useState(false);
+  // Where the map is pointed right now, for "Hop to this spot".
+  const [viewCenter, setViewCenter] = useState<{ lat: number; lng: number } | null>(null);
   // State may still hold a pass-only choice after expiry; derive the
   // active values so free users always fall back cleanly.
   const activeRadius = passActive
@@ -511,6 +514,7 @@ export default function NearbyPage() {
             onSelect={(user) => setSelectedId(user.user_id)}
             onDeselect={clearSelection}
             recenterKey={recenterKey}
+            onViewChange={setViewCenter}
           />
         </div>
       )}
@@ -763,7 +767,7 @@ export default function NearbyPage() {
                 </div>
                 <p className="mt-1.5 text-xs text-ink-soft/80">
                   {activeHop
-                    ? `Region hop · viewing ${activeHop.label}, ${activeHop.country} · positions are approximate`
+                    ? `Region hop · viewing ${activeHop.country ? `${activeHop.label}, ${activeHop.country}` : activeHop.label} · positions are approximate`
                     : "Live · positions are approximate"}
                 </p>
                 <div className="-mx-1 mt-3 flex gap-2.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -1037,9 +1041,29 @@ export default function NearbyPage() {
       >
         <div className="flex flex-col gap-3">
           <p className="text-sm leading-relaxed text-ink-soft">
-            Browse another city&apos;s Nearby map with your Weekly Pass. Your
-            real location is never changed or shared by a hop.
+            Browse Nearby anywhere in the world with your Weekly Pass. Pan
+            the map to any place and hop there, or pick a city. Your real
+            location is never changed or shared by a hop.
           </p>
+          {showMap && viewCenter && (
+            <Button
+              className="h-10 w-full text-xs"
+              onClick={() => {
+                setHop({
+                  id: "spot",
+                  label: "Map spot",
+                  country: "",
+                  lat: viewCenter.lat,
+                  lng: viewCenter.lng,
+                });
+                setSelectedId(null);
+                setHopOpen(false);
+              }}
+            >
+              <MapPin size={14} />
+              Hop to this spot
+            </Button>
+          )}
           {activeHop && (
             <Button
               variant="secondary"
