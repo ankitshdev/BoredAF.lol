@@ -44,7 +44,7 @@ create table public.presence (
 -- -------------------------------------------------------------
 create table public.locations (
   user_id    uuid primary key references auth.users (id) on delete cascade,
-  position   geography(Point, 4326) not null,
+  position   extensions.geography(Point, 4326) not null,
   updated_at timestamptz not null default now()
 );
 
