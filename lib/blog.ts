@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+import { post as omegle } from "@/content/blog/omegle-alternatives";
+import { post as nearby } from "@/content/blog/chat-nearby-privately";
+import { post as india } from "@/content/blog/random-chat-india";
+
+export interface BlogPost {
+  slug: string;
+  title: string;
+  /** Meta description, ~150 characters. */
+  description: string;
+  /** ISO date, YYYY-MM-DD. */
+  date: string;
+  takeaways: readonly string[];
+  body: () => ReactNode;
+}
+
+/** Newest first. */
+export const POSTS: readonly BlogPost[] = [omegle, nearby, india];
+
+export function getPost(slug: string) {
+  return POSTS.find((p) => p.slug === slug);
+}
+
+export function formatDate(iso: string) {
+  return new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

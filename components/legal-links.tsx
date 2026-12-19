@@ -4,6 +4,7 @@ import { LEGAL } from "@/lib/legal";
 
 const PAGES = {
   pricing: { href: "/pricing", label: "Pricing" },
+  blog: { href: "/blog", label: "Blog" },
   terms: { href: "/terms", label: "Terms" },
   privacy: { href: "/privacy", label: "Privacy" },
 } as const;
@@ -18,7 +19,7 @@ const linkClass =
  * inside Terms and Pricing rather than here.
  */
 export function LegalLinks({
-  pages = ["pricing", "terms", "privacy"],
+  pages = ["pricing", "blog", "terms", "privacy"],
   safety = true,
   className = "",
 }: {
