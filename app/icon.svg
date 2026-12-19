@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="boredaf-icon-title">
+  <title id="boredaf-icon-title">BoredAF.lol</title>
+  <!-- hard offset sticker shadow -->
+  <rect x="64" y="70" width="416" height="416" rx="104" fill="#201A2B"/>
+  <!-- cream tile -->
+  <rect x="32" y="32" width="416" height="416" rx="104" fill="#FFF7EC" stroke="#201A2B" stroke-width="18"/>
+  <!-- playful speech bubble -->
+  <path d="M184 112H332A76 76 0 0 1 408 188V286A76 76 0 0 1 332 362H240L170 416V362H184A76 76 0 0 1 108 286V188A76 76 0 0 1 184 112Z" fill="#10B981" stroke="#201A2B" stroke-width="16" stroke-linejoin="round"/>
+  <!-- butter cheeks -->
+  <circle cx="170" cy="270" r="15" fill="#FFD166" stroke="#201A2B" stroke-width="10"/>
+  <circle cx="346" cy="270" r="15" fill="#FFD166" stroke="#201A2B" stroke-width="10"/>
+  <!-- winking face -->
+  <circle cx="204" cy="226" r="18" fill="#201A2B"/>
+  <path d="M286 230Q308 202 332 224" fill="none" stroke="#201A2B" stroke-width="16" stroke-linecap="round"/>
+  <path d="M206 278Q256 330 308 278" fill="none" stroke="#201A2B" stroke-width="16" stroke-linecap="round"/>
+  <!-- coral notification dot -->
+  <circle cx="402" cy="134" r="34" fill="#FF6A3D" stroke="#201A2B" stroke-width="14"/>
+</svg>

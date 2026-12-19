@@ -113,15 +113,19 @@ export function StatusDot({ online }: { online: boolean }) {
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span
+      aria-label="BoredAF.lol"
       className={
-        "inline-flex items-center gap-1.5 font-display text-xl font-extrabold tracking-tight text-ink " +
+        "inline-flex items-center font-display text-xl font-extrabold tracking-tight text-ink " +
         className
       }
     >
-      BoredAF
-      <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60 motion-reduce:hidden" />
-        <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-ink bg-mint" />
+      <span aria-hidden="true" className="inline-flex items-center">
+        BoredAF
+        <span className="relative mx-[1.5px] flex h-2.5 w-2.5 translate-y-[0.16em]">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60 motion-reduce:hidden" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-ink bg-mint" />
+        </span>
+        <span className="wordmark-lol">lol</span>
       </span>
     </span>
   );

@@ -434,6 +434,24 @@ h3 {
 }
 
 /* Marker-highlight effect for display headings */
+/* Wordmark: the pulsing mint dot is the "." in BoredAF.lol, and the
+   lowercase "lol" gets a tilted butter-marker highlight like the
+   landing-page headline. */
+.wordmark-lol {
+  display: inline-block;
+  margin-left: 0.06em;
+  color: var(--color-coral-dark);
+  transform: rotate(-6deg) translateY(-0.03em);
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--color-butter) 58%,
+    var(--color-butter) 95%,
+    transparent 95%
+  );
+  padding-inline: 0.1em;
+  border-radius: 3px;
+}
+
 .marker-highlight {
   background-image: linear-gradient(
     transparent 58%,

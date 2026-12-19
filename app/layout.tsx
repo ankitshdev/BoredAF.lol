@@ -24,8 +24,8 @@ const monoFont = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  applicationName: "BoredAF",
-  title: "BoredAF — bored? someone nearby is too.",
+  applicationName: "BoredAF.lol",
+  title: "BoredAF.lol — bored? someone nearby is too.",
   description:
     "Meet strangers nearby or chat with someone random. No signup to chat. No downloads. Just conversations. Adults 18+ only.",
 };
