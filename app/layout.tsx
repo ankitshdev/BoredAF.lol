@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import {
   Bricolage_Grotesque,
   DM_Mono,
@@ -52,6 +53,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="flex min-h-full flex-col bg-cream font-sans text-ink"
       >
         <Providers>{children}</Providers>
+        <Script
+          defer
+          data-website-id="2n6s1i223u0s4n2o"
+          src="https://st-stats.ankitsharma-dv.workers.dev/js/script.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

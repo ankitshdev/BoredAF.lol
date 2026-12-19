@@ -439,7 +439,11 @@ try {
   const beforeReqCount = dodoRequests.length;
   const checkout = await fetch(`${BASE}/api/payments/checkout`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${account.token}` },
+    headers: {
+      Authorization: `Bearer ${account.token}`,
+      // Minilytics tracker cookies, sent by the browser on the same domain.
+      Cookie: "ml_vid=vid_test_123; ml_sid=sid_test_456",
+    },
   });
   const checkoutBody = await readJson(checkout);
   const dodoReq = dodoRequests[beforeReqCount];
@@ -465,6 +469,13 @@ try {
       dodoReq?.body?.return_url === `${BASE}/pass/return` &&
       dodoReq?.body?.cancel_url === `${BASE}/pass/return?cancelled=1`,
     dodoReq?.body
+  );
+  check(
+    "Dodo request: Minilytics attribution merged into metadata",
+    dodoReq?.body?.metadata?.ml_visitor_id === "vid_test_123" &&
+      dodoReq?.body?.metadata?.ml_session_id === "sid_test_456" &&
+      dodoReq?.body?.metadata?.user_id === anonId,
+    dodoReq?.body?.metadata
   );
   check(
     "Dodo request: immediate redirect + minimal address",

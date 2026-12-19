@@ -50,6 +50,10 @@ export default function HomePage() {
   const [draft, setDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [onlineTotal, setOnlineTotal] = useState(0);
+  // Below this many real people online, show a small changing placeholder
+  // count instead of the real one.
+  const LIVE_THRESHOLD = 10;
+  const [fakeOnline, setFakeOnline] = useState(0);
 
   // Live 60s idle countdown for the active-conversation shortcut.
   // Starts at 0 so the prerender never evaluates Date.now(); the effect
@@ -114,6 +118,30 @@ export default function HomePage() {
     };
   }, [status, userId]);
 
+  // Placeholder live count for when real traffic is under the threshold:
+  // pick a random number under 10 and change it every few random seconds.
+  const showFakeOnline = onlineTotal < LIVE_THRESHOLD;
+  useEffect(() => {
+    if (status !== "ready" || !userId || !showFakeOnline) return;
+    let timer: number | undefined;
+    const pick = (prev: number) => {
+      let next = prev;
+      while (next === prev) next = 1 + Math.floor(Math.random() * (LIVE_THRESHOLD - 1));
+      return next;
+    };
+    const tick = () => {
+      setFakeOnline((prev) => pick(prev));
+      const delayMs = 3000 + Math.floor(Math.random() * 6000); // 3–9s
+      timer = window.setTimeout(tick, delayMs);
+    };
+    tick();
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [status, userId, showFakeOnline]);
+
+  const liveCount = onlineTotal >= LIVE_THRESHOLD ? onlineTotal : fakeOnline;
+
   if (status === "loading") {
     return (
       <main className="flex flex-1 items-center justify-center">
@@ -155,13 +183,13 @@ export default function HomePage() {
       <header className="flex items-center justify-between gap-2">
         <Wordmark />
         <div className="flex items-center gap-2">
-          {onlineTotal > 0 && (
+          {liveCount > 0 && (
             <span
               className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-ink bg-paper px-2.5 py-1.5 text-xs font-bold text-ink shadow-lift"
               title="People online right now"
             >
               <span aria-hidden="true" className="live-dot" />
-              {onlineTotal}
+              {liveCount}
               <span className="hidden min-[340px]:inline">online</span>
             </span>
           )}
@@ -320,6 +348,7 @@ export default function HomePage() {
         {pass && !pass.active && pass.checkout_available && (
           <button
             onClick={() => setAccountOpen(true)}
+            data-ml-goal="pricing_cta"
             className="group flex items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-4 py-3 text-left shadow-lift transition-all duration-150 hover:-translate-y-0.5 hover:bg-butter/40 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-butter text-ink">

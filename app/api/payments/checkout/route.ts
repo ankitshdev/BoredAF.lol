@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createDodoCheckoutSession, getDodoConfig } from "@/lib/dodo-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -121,12 +122,19 @@ export async function POST(request: Request) {
     process.env.SITE_URL?.trim() || new URL(request.url).origin
   ).replace(/\/+$/, "");
 
+  // Minilytics revenue attribution: the tracker's first-party cookies.
+  const jar = await cookies();
+
   try {
     const session = await createDodoCheckoutSession(config, {
       userId: user.id,
       email: user.email,
       returnUrl: `${origin}/pass/return`,
       cancelUrl: `${origin}/pass/return?cancelled=1`,
+      metadata: {
+        ml_visitor_id: jar.get("ml_vid")?.value ?? "",
+        ml_session_id: jar.get("ml_sid")?.value ?? "",
+      },
     });
     return json({ checkout_url: session.checkout_url }, 200);
   } catch (error) {

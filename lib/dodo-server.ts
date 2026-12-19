@@ -80,6 +80,8 @@ export async function createDodoCheckoutSession(
     email: string;
     returnUrl: string;
     cancelUrl: string;
+    /** Extra metadata (Minilytics attribution); our own keys win on clash. */
+    metadata?: Record<string, string>;
   }
 ): Promise<DodoCheckoutSession> {
   const res = await fetch(`${config.baseUrl}/checkouts`, {
@@ -91,7 +93,7 @@ export async function createDodoCheckoutSession(
     body: JSON.stringify({
       product_cart: [{ product_id: config.productId, quantity: 1 }],
       customer: { email: params.email },
-      metadata: { user_id: params.userId, product: "weekly_pass" },
+      metadata: { ...params.metadata, user_id: params.userId, product: "weekly_pass" },
       return_url: params.returnUrl,
       cancel_url: params.cancelUrl,
       minimal_address: true,

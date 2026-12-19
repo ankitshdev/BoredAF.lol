@@ -180,6 +180,7 @@ export default function LandingPage() {
             <Button
               className="group h-16 w-full text-lg! font-extrabold! shadow-pop short:h-14"
               onClick={go}
+              data-ml-goal="get_started"
             >
               <Sparkles size={20} />
               Find someone

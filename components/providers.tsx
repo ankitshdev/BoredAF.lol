@@ -35,6 +35,7 @@ import { Button, Modal, Toasts } from "@/components/ui";
 import { Avatar } from "@/components/avatar";
 import { PassBadge } from "@/components/pass-badge";
 import { PersonRegion } from "@/components/person-region";
+import { minilytics, SIGNUP_PENDING_KEY } from "@/lib/analytics";
 
 type Status = "loading" | "error" | "needs-setup" | "ready";
 
@@ -226,6 +227,26 @@ export function Providers({ children }: { children: ReactNode }) {
     email: null,
     pendingEmail: null,
   });
+
+  // Minilytics: link visits to a signed-in account (on app load and after
+  // sign-in), and finish a sign-up that completed after a redirect.
+  const accountEmailValue = account.isAnonymous ? null : account.email;
+  useEffect(() => {
+    if (status !== "ready" || !userId || !accountEmailValue) return;
+    minilytics("identify", {
+      user_id: userId,
+      email: accountEmailValue,
+      name: nickname ?? undefined,
+    });
+    try {
+      if (localStorage.getItem(SIGNUP_PENDING_KEY)) {
+        localStorage.removeItem(SIGNUP_PENDING_KEY);
+        minilytics("goal", "signup_completed");
+      }
+    } catch {
+      // storage unavailable
+    }
+  }, [status, userId, accountEmailValue, nickname]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
 

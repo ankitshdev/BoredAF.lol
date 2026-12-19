@@ -314,6 +314,8 @@ export function PassPanel() {
                 loading={checkoutBusy}
                 disabled={busy}
                 onClick={() => void handleBuyPass()}
+                data-ml-goal="checkout_click"
+                data-ml-goal-plan="weekly_pass"
               >
                 {!checkoutBusy && <Crown size={15} />}
                 Get Weekly Pass

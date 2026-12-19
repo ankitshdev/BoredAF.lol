@@ -21,6 +21,7 @@ const SECTIONS = [
       "Chat messages, chat requests, reports and blocks you make.",
       "Weekly Pass purchases: payment ID, amount, currency, date and pass expiry. We never see or store your card or bank details; Dodo Payments handles those.",
       "Basic technical data (IP address, browser type, request logs) that our hosting providers process to run and secure the service.",
+      "Usage analytics: pages you visit, buttons you tap, where you came from, device type and approximate country, collected by our own self-hosted analytics using two first-party cookies (ml_vid, ml_sid). If you have an account, these visits are linked to your account email and nickname, and to Weekly Pass purchases.",
     ],
   },
   {
@@ -29,7 +30,8 @@ const SECTIONS = [
       "To run the service: matching you with people, showing nearby people, delivering messages and applying Weekly Pass perks.",
       "To keep people safe: rate limits, handling reports, blocking and removing abusive users.",
       "To process payments, refunds and keep records the law requires.",
-      "We do not sell your data, show ads, or use third-party analytics or tracking cookies.",
+      "To understand which pages and features people use and where visitors come from, so we can improve the app.",
+      "We do not sell your data, show ads, or use third-party advertising or tracking services.",
     ],
   },
   {
@@ -56,7 +58,7 @@ const SECTIONS = [
     title: "Who we share it with",
     items: [
       "Supabase (database, authentication and realtime messaging).",
-      "Cloudflare (website hosting and security).",
+      "Cloudflare (website hosting, security, and the servers that run our self-hosted analytics).",
       "Dodo Payments (checkout, payment processing and tax, as merchant of record).",
       "Google, only if you choose Google sign-in.",
       "OpenFreeMap / OpenStreetMap map tiles, loaded by your browser.",

@@ -7,6 +7,16 @@ import { PassPanel } from "@/components/pass-panel";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
 import { Button, Modal } from "@/components/ui";
+import { minilytics, SIGNUP_PENDING_KEY } from "@/lib/analytics";
+
+/** Sign-ups that finish after a redirect: providers fires signup_completed. */
+function rememberSignupPending() {
+  try {
+    localStorage.setItem(SIGNUP_PENDING_KEY, "1");
+  } catch {
+    // Private mode without storage: the goal is just not recorded.
+  }
+}
 
 type Mode = "signup" | "signin" | "forgot";
 type Busy = "email" | "google" | "signout" | null;
@@ -154,11 +164,14 @@ export function AuthDialog({
       const pending =
         data.user?.email !== cleanEmail && Boolean(data.user?.new_email);
       if (pending) {
+        // Finishes when the email link is opened; providers fires the goal.
+        rememberSignupPending();
         setNotice(
           `We sent a confirmation link to ${cleanEmail}. Confirm it to finish creating your account — you can keep using BoredAF meanwhile.`
         );
         return;
       }
+      minilytics("goal", "signup_completed");
       goHome();
     } catch (err) {
       setError(friendlyError(err, "Could not complete that request."));
@@ -174,6 +187,7 @@ export function AuthDialog({
     try {
       const supabase = getSupabase();
       const redirectTo = `${window.location.origin}/auth/callback`;
+      if (mode === "signup" && isAnonymous) rememberSignupPending();
 
       // In sign-up mode, link Google to the current anonymous user (keeping
       // the same auth.uid). In sign-in mode, sign into the existing Google
@@ -355,6 +369,8 @@ export function AuthDialog({
             loading={busy === "google"}
             disabled={busy !== null}
             onClick={() => void continueGoogle()}
+            data-ml-goal={mode === "signup" ? "signup_click" : undefined}
+            data-ml-goal-method="google"
           >
             {busy !== "google" && <GoogleLogo />}
             Continue with Google
@@ -429,6 +445,7 @@ export function AuthDialog({
               className="w-full"
               loading={busy === "email"}
               disabled={busy !== null}
+              data-ml-goal={mode === "signup" ? "signup_click" : undefined}
             >
               {mode === "signup" ? "Create account" : "Sign in"}
             </Button>
