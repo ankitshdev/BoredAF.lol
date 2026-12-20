@@ -25,6 +25,7 @@ import type {
   ActiveMatch,
   ChatRequestRow,
   Cosmetics,
+  Gender,
   MatchRow,
   PassInfo,
   PendingChatRequest,
@@ -49,6 +50,8 @@ interface AppState {
   status: Status;
   userId: string | null;
   nickname: string | null;
+  /** Self-declared gender; null = not disclosed (or never chosen). */
+  gender: Gender | null;
   region: { country: string | null; city: string | null };
   /** True while the user is on the automatic anonymous free-chat session. */
   isAnonymous: boolean;
@@ -69,9 +72,11 @@ interface AppState {
   refreshActiveMatch: () => Promise<void>;
   completeSetup: (
     nickname: string,
-    region?: { country?: string; city?: string }
+    region?: { country?: string; city?: string },
+    gender?: Gender | null
   ) => Promise<void>;
   updateNickname: (nickname: string) => Promise<void>;
+  updateGender: (gender: Gender | null) => Promise<void>;
   setPresence: (next: { nearby?: boolean; random?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
   retry: () => void;
@@ -190,6 +195,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [userId, setUserId] = useState<string | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
   const [region, setRegion] = useState<{
     country: string | null;
     city: string | null;
@@ -540,6 +546,7 @@ export function Providers({ children }: { children: ReactNode }) {
         if (!sessionRow || !sessionRow.is_active) {
           setUserId(user.id);
           setNickname(null);
+          setGender(null);
           setStatus("needs-setup");
           return;
         }
@@ -570,6 +577,7 @@ export function Providers({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setUserId(user.id);
         setNickname(sessionNickname);
+        setGender((sessionRow as SessionRow).gender ?? null);
         setRegion({
           country: (sessionRow as SessionRow).country ?? null,
           city: (sessionRow as SessionRow).city ?? null,
@@ -849,7 +857,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const completeSetup = useCallback(
     async (
       newNickname: string,
-      newRegion?: { country?: string; city?: string }
+      newRegion?: { country?: string; city?: string },
+      gender?: Gender | null
     ) => {
       const supabase = getSupabase();
       const user = await ensureAuthUser(supabase);
@@ -859,6 +868,7 @@ export function Providers({ children }: { children: ReactNode }) {
         p_age_confirmed: true,
         p_country: newRegion?.country?.trim() || null,
         p_city: newRegion?.city?.trim() || null,
+        p_gender: gender ?? null,
       });
       if (error) throw new Error(friendlyError(error));
 
@@ -883,6 +893,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
       setUserId(user.id);
       setNickname((sessionRow as SessionRow | null)?.nickname ?? newNickname);
+      setGender((sessionRow as SessionRow | null)?.gender ?? gender ?? null);
       setRegion({
         country: (sessionRow as SessionRow | null)?.country ?? null,
         city: (sessionRow as SessionRow | null)?.city ?? null,
@@ -912,6 +923,14 @@ export function Providers({ children }: { children: ReactNode }) {
     },
     [toast]
   );
+
+  const updateGender = useCallback(async (next: Gender | null) => {
+    const { error } = await getSupabase().rpc("set_my_gender", {
+      p_gender: next,
+    });
+    if (error) throw new Error(friendlyError(error));
+    setGender(next);
+  }, []);
 
   const setPresence = useCallback(
     async (next: { nearby?: boolean; random?: boolean }) => {
@@ -997,6 +1016,7 @@ export function Providers({ children }: { children: ReactNode }) {
         status,
         userId,
         nickname,
+        gender,
         region,
         isAnonymous: account.isAnonymous,
         accountEmail: account.email,
@@ -1012,6 +1032,7 @@ export function Providers({ children }: { children: ReactNode }) {
         refreshActiveMatch,
         completeSetup,
         updateNickname,
+        updateGender,
         setPresence,
         signOut,
         retry,

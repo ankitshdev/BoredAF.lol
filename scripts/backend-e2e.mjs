@@ -117,6 +117,14 @@ async function main() {
   );
   check("age confirmation enforced", !d.ok, d.data);
 
+  // Optional gender: girl/boy/null only.
+  const g = await rpc(a.token, "set_my_gender", { p_gender: "girl" });
+  check("gender can be set", g.ok, g.data);
+  const gBad = await rpc(a.token, "set_my_gender", { p_gender: "alien" });
+  check("unknown gender rejected", !gBad.ok, gBad.data);
+  const gNone = await rpc(a.token, "set_my_gender", { p_gender: null });
+  check("gender can be cleared", gNone.ok, gNone.data);
+
   console.log("\n2. Presence + location + nearby discovery");
   for (const u of [a, b]) {
     await rpc(u.token, "set_presence", { p_nearby: true, p_random: true });

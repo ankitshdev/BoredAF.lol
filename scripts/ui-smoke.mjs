@@ -100,11 +100,8 @@ async function main() {
     console.log(`URL: ${BASE}`);
 
     await page.goto(BASE, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /Find someone/i }).click();
-    await page.waitForURL("**/setup");
-
-    await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: /Start meeting people/i }).click();
+    await page.getByText("Prefer not to say").click();
+    await page.getByRole("button", { name: /Talk to a stranger|Summon a human|Cure my boredom|bored AF/i }).click();
     await page.waitForURL("**/home");
     await page.getByText(/Free anonymous session/).waitFor();
     check("free anonymous setup reaches home", true);

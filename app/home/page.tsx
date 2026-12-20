@@ -20,6 +20,7 @@ import { InviteFriends } from "@/components/invite-friends";
 import { LEGAL } from "@/lib/legal";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
+import { randomNickname } from "@/lib/nickname";
 import { IDLE_TIMEOUT_MS, ROSTER_POLL_INTERVAL_MS } from "@/lib/constants";
 import {
   Button,
@@ -92,7 +93,7 @@ export default function HomePage() {
   }, [activeMatch, idleRemainingMs, refreshActiveMatch]);
 
   useEffect(() => {
-    if (status === "needs-setup") router.replace("/setup");
+    if (status === "needs-setup") router.replace("/");
   }, [status, router]);
 
   // Live count of how many people are online right now.
@@ -166,10 +167,10 @@ export default function HomePage() {
     );
   }
 
-  const saveNickname = async () => {
+  const saveNickname = async (next = draft.trim()) => {
     setSavingName(true);
     try {
-      await updateNickname(draft.trim());
+      await updateNickname(next);
       setEditing(false);
     } catch (error) {
       window.alert(friendlyError(error));
@@ -435,6 +436,14 @@ export default function HomePage() {
             <Button loading={savingName} onClick={() => void saveNickname()}>
               Save
             </Button>
+            <Button
+              variant="secondary"
+              disabled={savingName}
+              onClick={() => void saveNickname(randomNickname())}
+            >
+              <Shuffle size={15} />
+              Random name instead
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -443,6 +452,14 @@ export default function HomePage() {
               <span className="font-bold text-ink">Weekly Pass</span> perk (
               {LEGAL.passPrice} for 7 days).
             </p>
+            <Button
+              variant="secondary"
+              loading={savingName}
+              onClick={() => void saveNickname(randomNickname())}
+            >
+              {!savingName && <Shuffle size={15} />}
+              Shuffle for a new random name
+            </Button>
             <Button
               onClick={() => {
                 setEditing(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -15,6 +16,23 @@ import { AuthDialog } from "@/components/auth-dialog";
 import { LegalLinks } from "@/components/legal-links";
 import { Button, ErrorState, Wordmark } from "@/components/ui";
 import { LEGAL } from "@/lib/legal";
+import { randomNickname } from "@/lib/nickname";
+import { friendlyError } from "@/lib/errors";
+import type { Gender } from "@/lib/types";
+
+// The landing button rotates through these every few seconds.
+const CTA_LABELS = [
+  "Talk to a stranger, mom's not here",
+  "Summon a human",
+  "Cure my boredom",
+  "I'm bored AF, let's go",
+] as const;
+
+const GENDERS = [
+  { value: "girl", label: "Girl" },
+  { value: "boy", label: "Boy" },
+  { value: "none", label: "Prefer not to say" },
+] as const;
 
 const FEATURES = [
   { icon: Sparkles, label: "No signup for free chat" },
@@ -65,19 +83,78 @@ const FAQ = [
 ] as const;
 
 export default function LandingPage() {
-  const { status, errorMessage, retry, isAnonymous, accountEmail } =
-    useAppState();
+  const {
+    status,
+    errorMessage,
+    retry,
+    isAnonymous,
+    accountEmail,
+    completeSetup,
+    gender: savedGender,
+    updateGender,
+  } = useAppState();
   const router = useRouter();
   const [accountOpen, setAccountOpen] = useState(false);
+  // null = not touched on this visit, so a returning visitor's saved
+  // choice is shown and left alone.
+  const [choice, setChoice] = useState<Gender | "none" | null>(null);
+  // A saved null means "not disclosed", so it shows as Prefer not to say.
+  const selected =
+    choice ?? (status === "ready" ? (savedGender ?? "none") : null);
+  const [setupError, setSetupError] = useState<string | null>(null);
 
   // The button shows before the session is ready; an early tap waits for it.
+  // Tapping is the 18+ confirmation (stated right under the button), so a
+  // new visitor gets a random nickname and lands on /home in one step.
   const [wantsGo, setWantsGo] = useState(false);
-  const go = () => setWantsGo(true);
+  const [labelIndex, setLabelIndex] = useState(0);
+  useEffect(() => {
+    if (wantsGo) return;
+    const handle = window.setInterval(
+      () => setLabelIndex((i) => (i + 1) % CTA_LABELS.length),
+      3000
+    );
+    return () => window.clearInterval(handle);
+  }, [wantsGo]);
+  const go = () => {
+    setSetupError(null);
+    setWantsGo(true);
+  };
   useEffect(() => {
     if (!wantsGo) return;
-    if (status === "ready") router.push("/home");
-    else if (status === "needs-setup") router.push("/setup");
-  }, [wantsGo, status, router]);
+    const picked = choice === "none" ? null : choice;
+    let cancelled = false;
+    if (status === "ready") {
+      if (choice === null || picked === savedGender) {
+        router.push("/home");
+        return;
+      }
+      // Gender is optional: a failed save must not block chatting.
+      updateGender(picked)
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) router.push("/home");
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (status !== "needs-setup") return;
+    completeSetup(randomNickname(), undefined, picked)
+      .then(() => {
+        if (!cancelled) router.push("/home");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setSetupError(friendlyError(error));
+        setWantsGo(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // choice is read once at tap time; changing it mid-request must not re-run setup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsGo, status, router, completeSetup]);
 
   return (
     <main className="relative flex flex-1 flex-col overflow-hidden">
@@ -177,18 +254,68 @@ export default function LandingPage() {
               }
             />
           ) : (
-            <Button
-              className="group h-16 w-full text-lg! font-extrabold! shadow-pop short:h-14"
-              onClick={go}
-              data-ml-goal="get_started"
-            >
-              <Sparkles size={20} />
-              Find someone
-              <ArrowRight
-                size={20}
-                className="transition-transform group-hover:translate-x-1"
-              />
-            </Button>
+            <>
+              <fieldset className="mb-3">
+                <legend className="mb-1.5 text-sm font-bold text-ink">
+                  I&apos;m a
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {GENDERS.map(({ value, label }) => (
+                    <label
+                      key={value}
+                      className="cursor-pointer rounded-xl border-2 border-ink bg-paper px-3.5 py-2 text-sm font-bold text-ink shadow-lift transition-colors has-checked:bg-butter has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral"
+                    >
+                      <input
+                        type="radio"
+                        name="gender"
+                        value={value}
+                        checked={selected === value}
+                        onChange={() => setChoice(value)}
+                        className="sr-only"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <Button
+                className="group h-16 w-full text-lg! font-extrabold! shadow-pop short:h-14"
+                onClick={go}
+                loading={wantsGo}
+                data-ml-goal="get_started"
+              >
+                <Sparkles size={20} className="shrink-0" />
+                {/* Long labels wrap to two even lines on small phones. */}
+                <span
+                  key={labelIndex}
+                  className="animate-sheet-up text-balance leading-tight"
+                >
+                  {CTA_LABELS[labelIndex]}
+                </span>
+                <ArrowRight
+                  size={20}
+                  className="shrink-0 transition-transform group-hover:translate-x-1"
+                />
+              </Button>
+              <p className="mt-2 text-center text-xs text-ink-soft">
+                By tapping, you confirm you&apos;re 18+ and accept the{" "}
+                <Link
+                  href="/privacy"
+                  className="font-bold underline decoration-2 underline-offset-2 hover:text-coral"
+                >
+                  privacy policy
+                </Link>
+                .
+              </p>
+              {setupError && (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-xl border-2 border-red-500 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700"
+                >
+                  {setupError}
+                </p>
+              )}
+            </>
           )}
         </div>
 

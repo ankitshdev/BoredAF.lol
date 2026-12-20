@@ -5,7 +5,6 @@ Allow: /
 Disallow: /home
 Disallow: /nearby
 Disallow: /random
-Disallow: /setup
 Disallow: /admin
 Disallow: /chat/
 Disallow: /auth/

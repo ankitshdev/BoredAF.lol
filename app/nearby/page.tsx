@@ -146,7 +146,7 @@ export default function NearbyPage() {
   }, [setPresence]);
 
   useEffect(() => {
-    if (status === "needs-setup") router.replace("/setup");
+    if (status === "needs-setup") router.replace("/");
   }, [status, router]);
 
   // Ask for geolocation once when the screen opens. On iOS, Safari only

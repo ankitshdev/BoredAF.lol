@@ -1,5 +1,7 @@
 /** Row shapes for the tables we read directly (writes go through RPCs). */
 
+export type Gender = "girl" | "boy";
+
 export interface SessionRow {
   user_id: string;
   nickname: string;
@@ -11,6 +13,8 @@ export interface SessionRow {
   last_seen_at: string;
   country: string | null;
   city: string | null;
+  /** Self-declared on the landing page; null = not disclosed. */
+  gender: Gender | null;
 }
 
 export interface PresenceRow {

@@ -483,7 +483,8 @@ h3 {
   .animate-scan-line,
   .animate-float,
   .animate-float-slow,
-  .animate-radar-sweep {
+  .animate-radar-sweep,
+  .animate-sheet-up {
     animation: none;
   }
 

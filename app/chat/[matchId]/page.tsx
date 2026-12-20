@@ -193,7 +193,7 @@ function ChatConversation() {
   }, [match, ended, kept, idleRemainingMs, matchId]);
 
   useEffect(() => {
-    if (status === "needs-setup") router.replace("/setup");
+    if (status === "needs-setup") router.replace("/");
   }, [status, router]);
 
   const matchIdRef = useRef(matchId);

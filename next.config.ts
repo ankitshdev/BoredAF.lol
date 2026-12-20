@@ -31,6 +31,10 @@ const nextConfig: NextConfig = {
   // so its throwaway dev server doesn't share .next with a running `npm run dev`).
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   allowedDevOrigins: devOrigins(),
+  // Onboarding moved onto the landing page; keep old /setup links working.
+  async redirects() {
+    return [{ source: "/setup", destination: "/", permanent: false }];
+  },
   // Cache Components and Partial Prefetching are disabled because
   // @opennextjs/cloudflare does not support them on Workers yet: the
   // Worker hangs on Next's setTimeout usage and requests never respond.

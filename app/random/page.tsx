@@ -59,7 +59,7 @@ export default function RandomPage() {
   const inflightRef = useRef(false);
 
   useEffect(() => {
-    if (status === "needs-setup") router.replace("/setup");
+    if (status === "needs-setup") router.replace("/");
   }, [status, router]);
 
   /**
