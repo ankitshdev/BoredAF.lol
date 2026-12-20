@@ -33,8 +33,8 @@ export const ROSTER_POLL_INTERVAL_MS = 30_000;
 /** How often pass status refreshes (admin grants, expiry checks). */
 export const PASS_POLL_INTERVAL_MS = 60_000;
 
-/** Show "nobody is available" after waiting this long in random chat. */
-export const RANDOM_NOBODY_TIMEOUT_MS = 45_000;
+/** In random chat, offer nearby/invite after this long; the search keeps going. */
+export const RANDOM_NOBODY_TIMEOUT_MS = 60_000;
 
 /** Fallback matchmaking poll while waiting in the random queue. */
 export const RANDOM_POLL_INTERVAL_MS = 2_500;

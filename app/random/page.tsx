@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Shuffle } from "lucide-react";
+import { MapPin, Shuffle } from "lucide-react";
 import { useAppState } from "@/components/providers";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
@@ -14,7 +14,7 @@ import type { JoinQueueResult } from "@/lib/types";
 import { InviteFriends } from "@/components/invite-friends";
 import { Button, ErrorState, Spinner } from "@/components/ui";
 
-type Phase = "joining" | "waiting" | "nobody" | "error";
+type Phase = "joining" | "waiting" | "error";
 
 /**
  * Module-level counter identifying the latest "join the queue" run.
@@ -52,6 +52,8 @@ export default function RandomPage() {
   const [phase, setPhase] = useState<Phase>("joining");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [joinKey, setJoinKey] = useState(0);
+  // Waited a while with no match: offer alternatives, but keep searching.
+  const [slow, setSlow] = useState(false);
 
   const matchedRef = useRef(false);
   const inflightRef = useRef(false);
@@ -174,10 +176,10 @@ export default function RandomPage() {
     };
   }, [phase, userId, router, refreshActiveMatch]);
 
-  // "Nobody is available" after waiting a while.
+  // After a while, suggest nearby/invite; polling above continues.
   useEffect(() => {
     if (phase !== "waiting") return;
-    const t = setTimeout(() => setPhase("nobody"), RANDOM_NOBODY_TIMEOUT_MS);
+    const t = setTimeout(() => setSlow(true), RANDOM_NOBODY_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [phase]);
 
@@ -279,7 +281,7 @@ export default function RandomPage() {
             <div
               className={
                 "relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-ink text-ink shadow-pop " +
-                (phase === "nobody" ? "bg-lilac" : "bg-butter") +
+                (slow ? "bg-lilac" : "bg-butter") +
                 (searching ? " animate-soft-pulse" : "")
               }
             >
@@ -288,36 +290,26 @@ export default function RandomPage() {
           </div>
 
           <h1 className="mt-7 font-display text-2xl font-extrabold tracking-tight text-ink">
-            {phase === "nobody"
-              ? "Nobody is available right now"
-              : "Finding someone…"}
+            {slow ? "Still looking…" : "Finding someone…"}
           </h1>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">
-            {phase === "nobody"
-              ? "Keep waiting or try again in a bit."
+            {slow
+              ? "It's quiet right now. We'll keep searching — or try people nearby, or bring a friend."
               : "Matching you with a stranger."}
           </p>
 
           <div className="mt-8 flex w-full max-w-xs flex-col gap-2.5">
-            {phase === "nobody" && (
-              <>
-                <Button onClick={() => setPhase("waiting")}>Keep waiting</Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setPhase("joining");
-                    setJoinKey((k) => k + 1);
-                  }}
-                >
-                  Try again
-                </Button>
-              </>
+            {slow && (
+              <Button variant="secondary" onClick={() => router.push("/nearby")}>
+                <MapPin size={18} />
+                Search nearby
+              </Button>
             )}
             <Button variant="ghost" onClick={() => void cancel()}>
               Cancel
             </Button>
           </div>
-          {phase === "nobody" && <InviteFriends className="mt-6" />}
+          {slow && <InviteFriends className="mt-6" />}
         </div>
       )}
     </main>

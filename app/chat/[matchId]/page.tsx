@@ -586,7 +586,7 @@ function ChatConversation() {
   };
 
   // End this chat (if still open) and go straight into the random queue
-  // (the queue won't re-pair the same two people for 2 minutes).
+  // (the queue puts recent partners last, so someone new comes first).
   const skipConversation = async () => {
     if (busy) return;
     if (ended) return router.replace("/random");

@@ -381,7 +381,7 @@ Reports are stored in `public.reports` and are not readable through the Data API
 
 - Open pool: anyone with a fresh, age-confirmed session who is not in a conversation can join or be matched. No toggles.
 - **Same country first** when both sessions have a stored `country` (case-insensitive), then the worldwide pool (oldest queue entry first). Setup no longer collects a region, so sessions without a country simply use the worldwide order.
-- Pairing is atomic (advisory lock + partial unique index). Queue entries expire after 10 minutes; a pair that ended a chat < 2 minutes ago is not re-matched; blocked pairs never match.
+- Pairing is atomic (advisory lock + partial unique index). Queue entries expire after 10 minutes; partners from the last hour are matched last (most recent last), so a lone pair can reconnect at once; blocked pairs never match.
 - While waiting, an elapsed timer runs; after 45 s with nobody around you see a "nobody available" screen.
 
 ### Conversations
@@ -438,7 +438,7 @@ All mutations with business rules (creating sessions, presence/location updates,
 
 - Chat requests: max 5 per 2 minutes per sender (10 with a Weekly Pass), max 3 pending at a time (6 with a pass), one pending request per sender/recipient pair, requests expire after 1 minute (5 minutes with a pass). Duplicate pending requests and requests to blocked users are rejected.
 - Messages: max 12 per 10 seconds per sender (enforced by a database trigger). Message content is 1–2000 characters and cannot be blank.
-- Random matchmaking: serialized with a transaction-scoped advisory lock so two calls cannot pair inconsistently; the same pair cannot be re-matched within 2 minutes of ending a conversation; users already in an active conversation cannot queue.
+- Random matchmaking: serialized with a transaction-scoped advisory lock so two calls cannot pair inconsistently; recent partners are ranked last instead of blocked, so with only two people online they re-match immediately; users already in an active conversation cannot queue.
 - Idle conversations close after 60 s of silence (180 s when either participant has an active Weekly Pass) via client countdown + heartbeat sweep, so abandoned chats free people up.
 - Weekly Pass records expire by timestamp (`expires_at > now()`); renewing extends from `max(now(), existing expiry)`. There is no auto-renewal — each record is a one-time grant.
 - Payments: checkout requires the admin-controlled `pass_checkout_enabled` switch, a valid Supabase Bearer token and a non-anonymous account; active-pass accounts are refused (409). Webhooks are only trusted after Standard Webhooks HMAC-SHA256 verification (with a 5-minute timestamp tolerance), and `pass_payments.provider_payment_id` is unique so retries/replays cannot grant twice. No card data reaches the app.
