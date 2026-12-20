@@ -713,6 +713,7 @@ async function main() {
     qMatchRes.ok && typeof qMatchRes.data === "string",
     qMatchRes.data
   );
+  await rpc(u2.token, "set_my_gender", { p_gender: "boy" });
   const qPartner1 = await rpc(q.token, "get_chat_partner", {
     p_match_id: qMatchRes.data,
   });
@@ -725,6 +726,12 @@ async function main() {
       qPartner2.data?.[0]?.idle_timeout_seconds === 60 &&
       qPartner1.data?.[0]?.has_pass === false,
     [qPartner1.data, qPartner2.data]
+  );
+  check(
+    "chat partner sees disclosed gender",
+    qPartner1.data?.[0]?.gender === "boy" &&
+      qPartner2.data?.[0]?.gender === null,
+    [qPartner1.data?.[0]?.gender, qPartner2.data?.[0]?.gender]
   );
 
   const pMatchRes = await rpc(u1.token, "respond_chat_request", {

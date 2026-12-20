@@ -38,7 +38,7 @@ import {
   TYPING_THROTTLE_MS,
   TYPING_TIMEOUT_MS,
 } from "@/lib/constants";
-import type { AvatarFrame, MatchRow, MessageRow } from "@/lib/types";
+import type { AvatarFrame, Gender, MatchRow, MessageRow } from "@/lib/types";
 import { LEGAL } from "@/lib/legal";
 import { AuthDialog } from "@/components/auth-dialog";
 import {
@@ -96,6 +96,7 @@ function ChatConversation() {
     avatarFrame: AvatarFrame;
     idleTimeoutSeconds: number;
     distanceM: number | null;
+    gender: Gender | null;
   } | null>(null);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [draft, setDraft] = useState("");
@@ -263,6 +264,7 @@ function ChatConversation() {
             avatar_frame?: AvatarFrame;
             idle_timeout_seconds?: number;
             distance_m?: number | null;
+            gender?: Gender | null;
           }> | null
         )?.[0];
         setMatch(m);
@@ -275,6 +277,7 @@ function ChatConversation() {
           lng: typeof partnerRow?.lng === "number" ? partnerRow.lng : null,
           hasPass: partnerRow?.has_pass === true,
           avatarFrame: partnerRow?.avatar_frame ?? "none",
+          gender: partnerRow?.gender ?? null,
           distanceM:
             typeof partnerRow?.distance_m === "number"
               ? partnerRow.distance_m
@@ -725,6 +728,11 @@ function ChatConversation() {
               ) : (
                 realtimeAllowed &&
               !channelOk && <span className="shrink-0">Reconnecting…</span>
+              )}
+              {partner?.gender && (
+                <span className="shrink-0">
+                  {partner.gender === "girl" ? "Girl" : "Boy"}
+                </span>
               )}
               {partner && (
                 <PersonRegion
