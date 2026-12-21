@@ -7,7 +7,7 @@ import { POSTS, formatDate } from "@/lib/blog";
 export const metadata: Metadata = {
   title: "Blog — BoredAF.lol",
   description:
-    "Guides to talking to strangers online safely: choosing a random chat site, keeping your location private, and avoiding common scams.",
+    "Ideas for when you're bored, plus guides to talking to strangers online safely: choosing a random chat site, keeping your location private, and avoiding common scams.",
   alternates: { canonical: "/blog" },
 };
 
@@ -25,7 +25,8 @@ export default function BlogIndexPage() {
         Blog
       </h1>
       <p className="mt-2 text-sm text-ink-soft">
-        Guides to talking to strangers online, safely.
+        Ideas for when you&rsquo;re bored, and guides to talking to strangers
+        online, safely.
       </p>
 
       <ul className="mt-6 flex flex-col gap-4">

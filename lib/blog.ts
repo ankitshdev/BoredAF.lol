@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { post as bored } from "@/content/blog/what-to-do-when-bored";
 import { post as omegle } from "@/content/blog/omegle-alternatives";
 import { post as nearby } from "@/content/blog/chat-nearby-privately";
 import { post as india } from "@/content/blog/random-chat-india";
@@ -15,7 +16,7 @@ export interface BlogPost {
 }
 
 /** Newest first. */
-export const POSTS: readonly BlogPost[] = [omegle, nearby, india];
+export const POSTS: readonly BlogPost[] = [bored, omegle, nearby, india];
 
 export function getPost(slug: string) {
   return POSTS.find((p) => p.slug === slug);

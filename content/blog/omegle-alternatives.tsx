@@ -171,7 +171,12 @@ export const post: BlogPost = {
         Pick a site that is adults-only, puts report and block in every chat,
         filters out contact details, deletes messages and blurs location. Then
         keep your own details out of the conversation. A site that clears all
-        of that is a reasonable place to talk to strangers.
+        of that is a reasonable place to talk to strangers. If you&rsquo;re
+        only here because you&rsquo;re bored, our list of{" "}
+        <A href="/blog/what-to-do-when-bored">
+          things to do when you&rsquo;re bored at home or on your phone
+        </A>{" "}
+        has plenty of ideas that don&rsquo;t involve a chat at all.
       </p>
     </>
   ),
