@@ -7,9 +7,9 @@ const MONTJOYE = "https://www.nature.com/articles/srep01376";
 
 export const post: BlogPost = {
   slug: "chat-with-people-nearby-privately",
-  title: "How to chat with people nearby without sharing your exact location",
+  title: "Chat with strangers near me without sharing your exact location",
   description:
-    "Apps that show only a distance can still reveal where you are. How location blurring works, what researchers found in 2024, and habits that protect you.",
+    "Want to chat with strangers near you? Apps that show only a distance can still reveal where you are. How safe location blurring works, and habits that help.",
   date: "2026-12-19",
   takeaways: [
     "Showing only a distance can still reveal your position. In 2024, researchers located users of six dating apps, some to within 2 metres.",
@@ -20,11 +20,12 @@ export const post: BlogPost = {
   body: () => (
     <>
       <p>
-        Use a service that blurs your position on its server before anyone
+        To chat with strangers near you safely, use a service that blurs your
+        position on its server before anyone
         else sees it, measures distances to that blurred point, and stops using
         your location when you leave the nearby screen. Then keep your
-        messages free of the details the blurred map is hiding. The rest of
-        this post explains why each part matters.
+        messages free of the details the blurred map is hiding. Each step
+        closes a gap that real apps have leaked through.
       </p>
 
       <h2>A distance alone can give away where you are</h2>
@@ -62,7 +63,7 @@ export const post: BlogPost = {
         long a service keeps your location, and why your own habits matter.
       </p>
 
-      <h2>What good location blurring looks like</h2>
+      <h2>What safe chat with strangers nearby looks like</h2>
       <h3>It happens on the server</h3>
       <p>
         If an app sends your exact coordinates to other people&rsquo;s phones
@@ -120,6 +121,42 @@ export const post: BlogPost = {
           places on the map without sharing GPS at all.
         </li>
       </ul>
+      <figure className="mt-5">
+        <svg
+          viewBox="0 0 320 250"
+          role="img"
+          aria-label="Your real position is snapped to the nearest point of a 110-metre grid, then moved by a fixed offset unique to you. Other people only ever see the shifted point."
+          className="w-full rounded-2xl border-2 border-ink bg-paper"
+        >
+          <g className="stroke-ink/15" strokeWidth="1">
+            {[40, 120, 200, 280].map((v) => (
+              <g key={v}>
+                <line x1={v} y1="10" x2={v} y2="210" />
+                <line x1="10" y1={v - 10} x2="310" y2={v - 10} />
+              </g>
+            ))}
+          </g>
+          <g className="stroke-ink" strokeWidth="1.5" strokeDasharray="4 3" fill="none">
+            <line x1="105" y1="85" x2="118" y2="108" />
+            <line x1="122" y1="106" x2="186" y2="62" />
+          </g>
+          <circle cx="102" cy="80" r="7" className="fill-coral" />
+          <circle cx="120" cy="110" r="5" className="fill-ink/40" />
+          <circle cx="190" cy="60" r="8" className="fill-ink" />
+          <g className="fill-ink" fontSize="11" fontWeight="600">
+            <text x="20" y="66">Your real position</text>
+            <text x="40" y="132">Snapped to the grid</text>
+            <text x="202" y="52">What others see</text>
+          </g>
+          <text x="20" y="238" className="fill-ink" fontSize="11">
+            Grid squares ≈ 110 m · offset fixed per person, up to ≈ 110 m
+          </text>
+        </svg>
+        <figcaption className="mt-2 text-xs text-ink-soft">
+          How the nearby map blurs your position before anyone else sees it.
+          Distances are measured to the shifted point and rounded to 25 m.
+        </figcaption>
+      </figure>
       <p>
         The full list is on our <A href="/safety">safety and privacy page</A>{" "}
         and in the <A href="/privacy">privacy policy</A>.

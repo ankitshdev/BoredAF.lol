@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { LegalLinks } from "@/components/legal-links";
-import { POSTS, formatDate, getPost } from "@/lib/blog";
+import { AUTHOR, POSTS, formatDate, getPost } from "@/lib/blog";
 
 export const dynamicParams = false;
 
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description: post.description,
       publishedTime: post.date,
+      modifiedTime: post.updated,
       siteName: "BoredAF.lol",
       // Child openGraph replaces the inherited file-based image, so name it again.
       images: { url: "/opengraph-image.png", width: 1200, height: 630, alt: "BoredAF.lol: bored? Someone nearby is too. Chat with strangers near you or at random." },
@@ -50,10 +51,10 @@ export default async function BlogPostPage({ params }: Props) {
     headline: post.title,
     description: post.description,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.updated ?? post.date,
     mainEntityOfPage: `https://boredaf.lol/blog/${post.slug}`,
     image: "https://boredaf.lol/opengraph-image.png",
-    author: { "@type": "Organization", name: "BoredAF.lol", url: "https://boredaf.lol" },
+    author: { "@type": "Person", name: AUTHOR.name, description: AUTHOR.bio },
     publisher: { "@type": "Organization", name: "BoredAF.lol", url: "https://boredaf.lol" },
   };
 
@@ -78,7 +79,12 @@ export default async function BlogPostPage({ params }: Props) {
           {post.title}
         </h1>
         <p className="mt-2 text-xs text-ink-soft">
-          <time dateTime={post.date}>{formatDate(post.date)}</time>
+          By {AUTHOR.name} · <time dateTime={post.date}>{formatDate(post.date)}</time>
+          {post.updated && (
+            <>
+              {" "}· Updated <time dateTime={post.updated}>{formatDate(post.updated)}</time>
+            </>
+          )}
         </p>
 
         <section className="mt-6 rounded-2xl border-2 border-ink bg-butter/40 p-4 shadow-lift">
@@ -93,6 +99,10 @@ export default async function BlogPostPage({ params }: Props) {
         </section>
 
         <div className={PROSE}>{post.body()}</div>
+
+        <p className="mt-8 border-t-2 border-ink/10 pt-4 text-sm text-ink-soft">
+          <strong className="text-ink">About the author.</strong> {AUTHOR.bio}
+        </p>
       </article>
 
       <section className="mt-10 rounded-2xl border-2 border-ink bg-[#c8f7dd] p-5 shadow-pop">

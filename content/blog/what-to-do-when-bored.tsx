@@ -3,9 +3,9 @@ import type { BlogPost } from "@/lib/blog";
 
 export const post: BlogPost = {
   slug: "what-to-do-when-bored",
-  title: "What to do when you're bored at home or on your phone: 42 ideas",
+  title: "What to do when bored at home: 42 ideas (and on your phone)",
   description:
-    "Bored at home or stuck on your phone? 42 practical ideas for when you're bored, plus safe ways to chat with someone new online.",
+    "Not sure what to do when bored at home or stuck on your phone? 42 practical ideas you can start in minutes, plus safe ways to chat with someone new online.",
   date: "2026-12-21",
   takeaways: [
     "Boredom usually breaks when you change one thing for ten minutes: where you are, what your hands are doing, or who you're talking to.",
@@ -16,8 +16,8 @@ export const post: BlogPost = {
   body: () => (
     <>
       <p>
-        When you&rsquo;re bored at home, &ldquo;go do something&rdquo; is too
-        vague to help. The fix is to pick one small idea, set a timer for ten or
+        Working out what to do when bored at home is harder than it sounds,
+        because &ldquo;go do something&rdquo; is too vague to help. The fix is to pick one small idea, set a timer for ten or
         fifteen minutes, and start before you feel like it. Most of the time
         you&rsquo;ll either finish the thing and feel better, or get pulled
         into something else along the way. Here are 42 ideas grouped by where
@@ -224,67 +224,18 @@ export const post: BlogPost = {
         asks for your location, and the map never shows your exact spot.
       </p>
       <p>
-        It&rsquo;s built with a few safeguards worth checking on any site you
-        use when you&rsquo;re bored:
+        It&rsquo;s adults-only, with report and block in every chat, and links,
+        @handles and phone numbers are hidden in messages. Chatting is free with
+        no signup. One honest caveat: BoredAF.lol is new and small, so at quiet
+        hours there may only be a few people online. The full list of
+        safeguards is on our <A href="/safety">safety page</A>.
       </p>
-      <ul>
-        <li>
-          <strong>Adults only.</strong> You confirm you&rsquo;re 18 or over
-          before you can chat.
-        </li>
-        <li>
-          <strong>Report and block in every chat.</strong> A blocked person
-          can&rsquo;t reach you again.
-        </li>
-        <li>
-          <strong>Contact details are hidden.</strong> Links, @handles and
-          phone numbers are filtered out of messages.
-        </li>
-        <li>
-          <strong>Chats don&rsquo;t stay forever.</strong> Messages from ended
-          chats are deleted after 7 days (see the{" "}
-          <A href="/privacy">privacy policy</A>).
-        </li>
-        <li>
-          <strong>Free to start.</strong> No signup is needed, and an optional{" "}
-          <A href="/pricing">Weekly Pass</A> is a one-time US$2.99 for 7 days
-          with no auto-renewal. Report, block and location privacy are always
-          free.
-        </li>
-      </ul>
       <p>
-        One honest caveat: BoredAF.lol is new and small, so at quiet hours
-        there may only be a few people online. The full details are on our{" "}
-        <A href="/safety">safety page</A>, and our{" "}
+        Whichever site you use, stay on it, keep your name and area out of the
+        chat, and never send money or OTPs. Our{" "}
         <A href="/blog/omegle-alternatives">random chat checklist</A> explains
-        what to look for in any chat site.
-      </p>
-
-      <h2>Staying safe if you chat when you&rsquo;re bored</h2>
-      <ul>
-        <li>
-          <strong>Stay on the site.</strong> Don&rsquo;t move to WhatsApp,
-          Instagram or another app just because someone asks.
-        </li>
-        <li>
-          <strong>Keep identifying details private.</strong> Your full name,
-          area, school or workplace and social accounts stay out of the chat.
-        </li>
-        <li>
-          <strong>Stick to text.</strong> Don&rsquo;t accept video calls from
-          people you met in a random chat.
-        </li>
-        <li>
-          <strong>Never send money, gift cards or OTPs.</strong> No stranger
-          needs your one-time code or a payment to keep talking.
-        </li>
-        <li>
-          <strong>Leave early and report.</strong> You don&rsquo;t owe a
-          stranger an explanation. Ending the chat is free.
-        </li>
-      </ul>
-      <p>
-        If you&rsquo;re in India, our guide to{" "}
+        what to look for in any chat site. If you&rsquo;re in India, our guide
+        to{" "}
         <A href="/blog/random-chat-india-safety">
           random chat in India
         </A>{" "}

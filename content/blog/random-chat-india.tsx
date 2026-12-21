@@ -26,8 +26,8 @@ export const post: BlogPost = {
         You can talk to strangers online in India safely if you stick to text,
         keep the chat on the site where it started, and never pay or send
         anything to someone you met there. Nearly every common scam needs you
-        to break one of those three rules. This guide explains the patterns,
-        and what to do if one reaches you anyway.
+        to break one of those three rules. If one reaches you anyway, 1930 is
+        the number to call.
       </p>
 
       <h2>Random chat is big in India, and scammers know it</h2>

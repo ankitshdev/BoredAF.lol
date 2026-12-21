@@ -180,11 +180,12 @@ export default function LandingPage() {
 
         <h1 className="mt-7 text-balance font-display text-[clamp(2.2rem,11vw,2.6rem)] font-extrabold leading-[1.04] tracking-tight text-ink short:mt-5 sm:text-5xl lg:col-start-1 lg:text-[clamp(2.75rem,7.5vh,3.75rem)]">
           Bored?
-          <br />
-          Someone <span className="marker-highlight">nearby</span> is too.
+          <span className="mt-1 block text-[0.7em]">
+            Someone <span className="marker-highlight">nearby</span> is too.
+          </span>
         </h1>
         <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft short:mt-3 lg:col-start-1 lg:text-lg">
-          Meet strangers nearby or chat with someone random. No signup to chat.
+          Text chat with strangers nearby or someone random. No signup to chat.
           No downloads. Just conversations.
         </p>
 

@@ -11,9 +11,17 @@ export interface BlogPost {
   description: string;
   /** ISO date, YYYY-MM-DD. */
   date: string;
+  /** ISO date of the last real content change, if any. */
+  updated?: string;
   takeaways: readonly string[];
   body: () => ReactNode;
 }
+
+/** Byline on every post. */
+export const AUTHOR = {
+  name: "Ankit",
+  bio: "Ankit builds and runs BoredAF.lol, including the safety features these guides describe.",
+} as const;
 
 /** Newest first. */
 export const POSTS: readonly BlogPost[] = [bored, omegle, nearby, india];
