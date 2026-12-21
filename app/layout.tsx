@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   // Absolute URLs for the share image (app/opengraph-image.png).
   metadataBase: new URL("https://boredaf.lol"),
   applicationName: "BoredAF.lol",
-  title: "Bored as F*ck? Text chat with strangers nearby | BoredAF.lol",
+  title: "Bored as F*ck? Chat with strangers nearby | BoredAF.lol",
   description:
     "Text chat with strangers nearby or at random. Free and anonymous, with no signup or download. Report and block in every chat. Adults 18+ only.",
   openGraph: { siteName: "BoredAF.lol", type: "website" },
