@@ -36,6 +36,9 @@ export const PASS_POLL_INTERVAL_MS = 60_000;
 /** In random chat, offer nearby/invite after this long; the search keeps going. */
 export const RANDOM_NOBODY_TIMEOUT_MS = 60_000;
 
+/** On Nearby, join the random queue once nobody nearby has been free this long. */
+export const NEARBY_AUTO_RANDOM_MS = 10_000;
+
 /** Fallback matchmaking poll while waiting in the random queue. */
 export const RANDOM_POLL_INTERVAL_MS = 2_500;
 

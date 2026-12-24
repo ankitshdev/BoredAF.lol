@@ -27,6 +27,7 @@ import { friendlyError } from "@/lib/errors";
 import { formatDistance } from "@/lib/format";
 import {
   CHAT_REQUEST_TTL_MS,
+  NEARBY_AUTO_RANDOM_MS,
   NEARBY_POLL_INTERVAL_MS,
   NEARBY_REFRESH_DEBOUNCE_MS,
   PASS_CHAT_REQUEST_TTL_MS,
@@ -35,6 +36,7 @@ import {
   FREE_RADII,
   PASS_RADII,
   type ChatRequestRow,
+  type JoinQueueResult,
   type NearbyUser,
 } from "@/lib/types";
 import { HOP_REGIONS, type HopRegion } from "@/lib/region-hop";
@@ -444,6 +446,47 @@ export default function NearbyPage() {
     };
   }, [isQuiet]);
 
+  // Nobody nearby is free for 10 s: also wait in the Random Chat queue. A match
+  // made by the other side is routed to the chat by the app-wide listener in
+  // providers. Not while a Say Hi is pending: a random match would expire it.
+  // shortcut: the queue entry lasts 10 min (same as /random), upgrade if people idle longer.
+  // "Stop" on the status line: no auto random search for the rest of this visit.
+  const [randomStopped, setRandomStopped] = useState(false);
+  const autoRandom =
+    !randomStopped &&
+    listStatus === "ready" &&
+    !users.some((u) => u.available) &&
+    !activeMatch &&
+    Object.keys(waiting).length === 0;
+  const [randomQueued, setRandomQueued] = useState(false);
+  useEffect(() => {
+    if (!autoRandom) return;
+    let cancelled = false;
+    let queued = false;
+    const leave = () =>
+      void getSupabase()
+        .rpc("cancel_random_queue")
+        .then(() => undefined, () => undefined);
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await getSupabase().rpc("join_random_queue");
+      if (error) return; // e.g. a chat just started; stay on the map
+      const result = data as JoinQueueResult;
+      if (result.matched && result.match_id) {
+        if (!cancelled) router.push(`/chat/${result.match_id}`);
+        return;
+      }
+      queued = true;
+      if (cancelled) leave();
+      else setRandomQueued(true);
+    }, NEARBY_AUTO_RANDOM_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      setRandomQueued(false);
+      if (queued) leave();
+    };
+  }, [autoRandom, router]);
+
   if (status === "loading") {
     return (
       <main className="flex flex-1 items-center justify-center">
@@ -717,6 +760,21 @@ export default function NearbyPage() {
               aria-hidden="true"
               className="h-1.5 w-full bg-gradient-to-r from-butter via-coral/50 to-lilac"
             />
+            {randomQueued && (
+              <div className="flex items-center gap-2 border-b-2 border-dashed border-ink/10 px-4 py-2 text-xs font-bold text-ink">
+                <Shuffle size={14} className="shrink-0 text-coral" />
+                <span role="status" className="flex-1">
+                  Nobody free nearby, so we&apos;re also looking for a Random Chat match…
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRandomStopped(true)}
+                  className="shrink-0 rounded-lg border-2 border-ink bg-paper px-2 py-1 text-[11px] font-bold text-ink transition-all hover:bg-butter/60 active:scale-95"
+                >
+                  Stop
+                </button>
+              </div>
+            )}
             {listStatus === "loading" && users.length === 0 ? (
               <div className="flex items-center gap-3 px-4 py-4">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-butter text-ink shadow-lift">
