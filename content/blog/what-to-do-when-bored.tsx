@@ -219,7 +219,8 @@ export const post: BlogPost = {
       <p>
         Sometimes the thing missing isn&rsquo;t an activity, it&rsquo;s another
         person. BoredAF.lol is a text-only chat site for adults 18+. You get a
-        random nickname, can start a random chat in one tap, and can use the
+        random nickname, can start a{" "}
+        <A href="/random-chat">random chat</A> in one tap, and can use the
         nearby map if you want to talk to people around you. Random Chat never
         asks for your location, and the map never shows your exact spot.
       </p>

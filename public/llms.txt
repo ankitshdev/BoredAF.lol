@@ -24,6 +24,7 @@
 ## Links
 
 - [Home](https://boredaf.lol/): start chatting
+- [Random chat](https://boredaf.lol/random-chat): how one-to-one random text chat works, safety, and FAQs
 - [Pricing](https://boredaf.lol/pricing): free vs Weekly Pass
 - [Safety & privacy](https://boredaf.lol/safety)
 - [Blog](https://boredaf.lol/blog): ideas for when you're bored and safety guides

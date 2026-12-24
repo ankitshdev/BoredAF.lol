@@ -49,7 +49,15 @@ const STEPS = [
   },
   {
     title: "Find someone",
-    body: "See who's around you on the map and say hi, or tap Random Chat to get matched with a stranger anywhere.",
+    body: (
+      <>
+        See who&apos;s around you on the map and say hi, or tap{" "}
+        <Link href="/random-chat" className="font-semibold text-ink underline decoration-coral decoration-2 underline-offset-4">
+          Random Chat
+        </Link>{" "}
+        to get matched with a stranger anywhere.
+      </>
+    ),
     accent: "bg-[#bff3d4]",
   },
   {

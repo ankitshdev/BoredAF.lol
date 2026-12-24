@@ -206,7 +206,8 @@ export const post: BlogPost = {
         Where the others are ahead: all three offer video chat, and Emerald
         Chat, Chitchat.gg and Thundr let you filter matches by things like
         country or interests. If you want video, BoredAF.lol isn&rsquo;t for
-        you. It is text only, and its nearby map shows an approximate spot a
+        you. Its <A href="/random-chat">random chat</A> is text only, and its
+        nearby map shows an approximate spot a
         few hundred metres off rather than a country filter. One more honest
         caveat: BoredAF.lol is new and small, so at quiet hours there may be
         only a few people online. More details are on the{" "}
