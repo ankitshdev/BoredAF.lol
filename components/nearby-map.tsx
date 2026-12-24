@@ -12,6 +12,7 @@ import {
 } from "maplibre-gl";
 import type { NearbyUser } from "@/lib/types";
 import { avatarSvg } from "@/lib/avatar";
+import { Avatar } from "@/components/avatar";
 import { formatDistance } from "@/lib/format";
 
 export function zoomForRadius(radiusM: number): number {
@@ -509,6 +510,8 @@ export default function NearbyMap({
   const meMarkerRef = useRef<MapLibreMarker | null>(null);
 
   const [mapReady, setMapReady] = useState(false);
+  // No WebGL (old GPU, hardware acceleration off, locked-down PC) or a lost context.
+  const [mapFailed, setMapFailed] = useState(false);
 
   const callbacksRef = useRef({ onSelect, onDeselect, onViewChange });
   const viewRef = useRef({ center, radius });
@@ -671,20 +674,32 @@ export default function NearbyMap({
     // which Turbopack rewrites. Point it at the copy we serve from /public.
     setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-    const map = new MapLibreMap({
-      container,
-      style: MAP_STYLE,
-      center: [viewRef.current.center.lng, viewRef.current.center.lat],
-      zoom: zoomForRadius(viewRef.current.radius),
-      pitch: LOCAL_PITCH,
-      bearing: LOCAL_BEARING,
-      minZoom: 0.5,
-      maxZoom: 18,
-      maxPitch: 60,
-      attributionControl: false,
-      dragRotate: true,
-      pitchWithRotate: true,
-    });
+    let map: MapLibreMap;
+    try {
+      map = new MapLibreMap({
+        container,
+        style: MAP_STYLE,
+        center: [viewRef.current.center.lng, viewRef.current.center.lat],
+        zoom: zoomForRadius(viewRef.current.radius),
+        pitch: LOCAL_PITCH,
+        bearing: LOCAL_BEARING,
+        minZoom: 0.5,
+        maxZoom: 18,
+        maxPitch: 60,
+        attributionControl: false,
+        dragRotate: true,
+        pitchWithRotate: true,
+      });
+    } catch (error) {
+      // MapLibre throws when it can't get a WebGL context; show the list instead of crashing.
+      console.warn("Map failed to initialise", error);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off render, only on failure
+      setMapFailed(true);
+      return;
+    }
+    // Also fired (then restored) when MapLibre restarts its worker, so recover on restore.
+    map.on("webglcontextlost", () => setMapFailed(true));
+    map.on("webglcontextrestored", () => setMapFailed(false));
     map.addControl(
       new AttributionControl({ compact: true }),
       "bottom-right"
@@ -882,6 +897,49 @@ export default function NearbyMap({
   return (
     <div className="relative h-full w-full">
       <div ref={containerRef} className="nearby-map h-full w-full" />
+      {mapFailed && (
+        <div className="absolute inset-0 z-10 overflow-y-auto bg-cream px-4 pb-56 pt-20">
+          <div className="mx-auto max-w-md">
+            <p role="status" className="font-display text-lg font-bold text-ink">
+              The map can&apos;t load on this device
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">
+              Your browser has graphics acceleration (WebGL) turned off or
+              unavailable. Here&apos;s who&apos;s nearby instead.
+            </p>
+            <ul className="mt-4 space-y-2">
+              {users.map((user) => (
+                <li key={user.user_id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(user)}
+                    aria-pressed={selectedId === user.user_id}
+                    className={
+                      "flex w-full items-center gap-3 rounded-2xl border-2 border-ink px-3 py-2 text-left shadow-sticker transition-all active:scale-[0.98] " +
+                      (selectedId === user.user_id ? "bg-butter" : "bg-paper hover:bg-butter/50")
+                    }
+                  >
+                    <Avatar
+                      nickname={user.nickname}
+                      seed={user.user_id}
+                      frame={user.avatar_frame ?? "none"}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-bold text-ink">
+                      {user.nickname}
+                      {user.has_pass && (
+                        <span className="ml-1 text-coral" title="Weekly Pass">★</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-xs text-ink-soft">
+                      ~{formatDistance(user.distance_m)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
