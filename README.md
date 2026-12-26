@@ -6,7 +6,7 @@ A mostly no-signup web app for meeting strangers nearby on a warm illustrated ma
 - **Optional account**: create an account with email + password or Google OAuth. Signing up from the current browser upgrades the anonymous user in place (same `auth.uid`, so nickname, blocks and reports are kept). Returning users can sign in on any browser or device.
 - **People Nearby**: a MapLibre/OpenFreeMap flat map with illustrated avatar pins, realtime updates and "Say Hi" chat requests that queue for busy people.
 - **Random Chat**: server-side atomic matchmaking, open to everyone online and free, same-country pairing first.
-- **Realtime 1:1 chat**: typing indicator, rate limiting, an idle countdown (chats close after 1 minute of silence, or 3 minutes when either participant has a Weekly Pass), end / report & block.
+- **Realtime 1:1 chat**: typing indicator, rate limiting, no reply timer (chats close when someone is offline for 90 s, or after 30 min of silence), end / report & block.
 - **Privacy-first location**: raw coordinates never leave the database; only obfuscated positions, rounded distances and optional coarse region labels are returned by database functions. You accept providing your approximate location while using this app.
 
 Stack: Next.js 16 (App Router, TypeScript, Tailwind CSS v4, Lucide icons, MapLibre GL + OpenFreeMap vector tiles) hosted on Cloudflare Workers via OpenNext, and Supabase (anonymous + email/password + Google OAuth auth, Postgres + PostGIS, Row Level Security, Realtime, pg_cron).
@@ -24,7 +24,7 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 | Access | Anonymous session, 18+ gate, fresh random nickname each browser session |
 | People Nearby | Map with 3 / 10 / 20 / 50 km rings (100 km with a pass), manual "Widen search" button when empty, realtime pins, Say Hi |
 | Random Chat | Unlimited matching, same-country first, worldwide fallback |
-| Chat | Realtime 1:1, typing indicator, quick stickers, 60 s idle timeout (3 min when either person has a pass) |
+| Chat | Realtime 1:1, typing indicator, quick stickers, no reply timer, 10 s before a free user can skip |
 | Say Hi | Free limits: 5 per 2 minutes, max 3 pending, 1 minute expiry (pass: 10, 6 pending, 5 minutes) |
 | Online count | Live total count of people online in the home header |
 | Region labels | Coarse city/country label from obfuscated coordinates when location is on |
@@ -37,10 +37,9 @@ BoredAF's free tier stays generous and needs no account. The one-time **Weekly P
 | Highlighted presence | Pass badge + subtle highlight on map pins, nearby list, request queue and chat header | Built |
 | Wider reach | 100 km nearby ring (free is capped at 50 km) + Region hop to browse anywhere (pan the map and hop, or pick a city) without sharing GPS | Built |
 | More Say Hi | Double limits: 5 → 10 requests per 2 minutes, 3 → 6 pending, and 5-minute request expiry instead of 1 minute | Built |
-| Longer conversations | 3-minute idle timeout instead of 60 s when either participant has a pass | Built |
+| Skip instantly | Pass holders skip right away; free users after 10 s (report, block and end are always immediate) | Built |
 | Custom nickname | Pick your own name (free users get generated Adjective+Animal names, enforced server-side); switches back to a random name when the pass expires (pg_cron every minute + `sync_my_nickname()`) | Built |
 | Random priority | Waiting pass holders are matched first in `join_random_queue()` (then same country, then longest waiting) | Built |
-| Keep chatting | Either side's pass unlocks it; both must accept; kept chats close after 30 min of silence | Built |
 | Busy mode | `app_settings.realtime_pass_only`: Realtime only for pass holders, free users poll (chat 2.5 s, app 3 s, Nearby 30 s) | Built |
 | Admin dashboard | `/admin` (users in `public.admins` only): live counts, last 7 days of reports with Ban/Unban (`banned_users`, sticks across sessions), busy mode switch | Built |
 | Cosmetics | Avatar frames (sunburst, hearts, crown), map pin colours (mint, lilac, sky, butter) and sticker packs (party, chill) | Built |
@@ -387,7 +386,7 @@ Reports are stored in `public.reports` and are not readable through the Data API
 ### Conversations
 
 - Realtime 1:1 chat with typing indicator and rate limiting (12 messages / 10 s per sender).
-- **Idle timeout**: a conversation with no messages for 60 seconds closes for both participants (live countdown in the chat header; the heartbeat sweep is the server-side backstop). If either participant has an active Weekly Pass, the timeout is 3 minutes for both. The ended view explains why it went quiet.
+- **Closing chats**: there is no reply timer. The heartbeat sweep closes a conversation when either person has been offline for 90 seconds, or after 30 minutes without a message.
 - End / report / block are in the conversation menu.
 
 ### Presence & the online count
@@ -439,7 +438,7 @@ All mutations with business rules (creating sessions, presence/location updates,
 - Chat requests: max 5 per 2 minutes per sender (10 with a Weekly Pass), max 3 pending at a time (6 with a pass), one pending request per sender/recipient pair, requests expire after 1 minute (5 minutes with a pass). Duplicate pending requests and requests to blocked users are rejected.
 - Messages: max 12 per 10 seconds per sender (enforced by a database trigger). Message content is 1–2000 characters and cannot be blank.
 - Random matchmaking: serialized with a transaction-scoped advisory lock so two calls cannot pair inconsistently; recent partners are ranked last instead of blocked, so with only two people online they re-match immediately; users already in an active conversation cannot queue.
-- Idle conversations close after 60 s of silence (180 s when either participant has an active Weekly Pass) via client countdown + heartbeat sweep, so abandoned chats free people up.
+- Abandoned conversations close through the heartbeat sweep (90 s offline or 30 min of silence), so people become free again.
 - Weekly Pass records expire by timestamp (`expires_at > now()`); renewing extends from `max(now(), existing expiry)`. There is no auto-renewal — each record is a one-time grant.
 - Payments: checkout requires the admin-controlled `pass_checkout_enabled` switch, a valid Supabase Bearer token and a non-anonymous account; active-pass accounts are refused (409). Webhooks are only trusted after Standard Webhooks HMAC-SHA256 verification (with a 5-minute timestamp tolerance), and `pass_payments.provider_payment_id` is unique so retries/replays cannot grant twice. No card data reaches the app.
 - Nicknames are 2–24 characters, letters/numbers/spaces/`. _ -` only (validated both in the database function and by a table check constraint).

@@ -20,9 +20,9 @@ import {
 const PERKS = [
   "100 km reach + Region hop on Nearby",
   "2× Say Hi limits with 5-minute expiry",
-  "3-minute chat idle timeout",
+  "Skip instantly, no 10-second wait",
   "Pick your own nickname",
-  "Priority matching + Keep chatting in Random",
+  "Priority matching in Random",
   "Avatar frames, pin colours & sticker packs",
 ] as const;
 

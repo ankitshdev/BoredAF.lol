@@ -279,7 +279,10 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const toast = useCallback((message: string, type: Toast["type"] = "info") => {
     const id = ++toastId;
-    setToasts((current) => [...current, { id, message, type }]);
+    // Repeated taps show the same message once, not a stack of copies.
+    setToasts((current) =>
+      current.some((t) => t.message === message) ? current : [...current, { id, message, type }]
+    );
     setTimeout(() => {
       setToasts((current) => current.filter((t) => t.id !== id));
     }, 4500);
@@ -382,38 +385,16 @@ export function Providers({ children }: { children: ReactNode }) {
       created_at: string;
     };
     const partnerId = row.user_one === userId ? row.user_two : row.user_one;
-    const [{ data: partnerRows }, { data: lastMessage }] = await Promise.all([
-      supabase.rpc("get_chat_partner", {
-        p_match_id: row.id,
-      }),
-      supabase
-        .from("messages")
-        .select("created_at")
-        .eq("conversation_id", row.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
+    const { data: partnerRows } = await supabase.rpc("get_chat_partner", {
+      p_match_id: row.id,
+    });
     if (seq !== activeMatchSeqRef.current) return;
-    const partner = (
-      partnerRows as Array<{
-        nickname?: string;
-        idle_timeout_seconds?: number;
-      }> | null
-    )?.[0];
+    const partner = (partnerRows as Array<{ nickname?: string }> | null)?.[0];
     setActiveMatch({
       id: row.id,
       partnerId,
       partnerNickname: partner?.nickname ?? "Someone",
       createdAt: row.created_at,
-      lastActivityAt:
-        (lastMessage as { created_at?: string } | null)?.created_at ??
-        row.created_at,
-      idleTimeoutSeconds:
-        typeof partner?.idle_timeout_seconds === "number" &&
-        partner.idle_timeout_seconds > 0
-          ? partner.idle_timeout_seconds
-          : 60,
     });
   }, [userId]);
 
@@ -432,29 +413,6 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [status, userId, refreshActiveMatch]);
 
   const activeMatchId = activeMatch?.id ?? null;
-
-  // New messages reset the active conversation's 60s idle countdown, so
-  // refresh the shortcut whenever a message lands in that conversation.
-  useEffect(() => {
-    if (status !== "ready" || !userId || !activeMatchId || !realtimeAllowed) return;
-    const supabase = getSupabase();
-    const channel = supabase
-      .channel(`active-match:${activeMatchId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${activeMatchId}`,
-        },
-        () => void refreshActiveMatch()
-      )
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [status, userId, activeMatchId, refreshActiveMatch, realtimeAllowed]);
 
   // Weekly Pass status: load when the session is ready, refresh on focus
   // and periodically so admin grants / expiries show up, and wake up right

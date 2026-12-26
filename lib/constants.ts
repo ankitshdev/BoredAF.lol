@@ -6,11 +6,11 @@
  * own magic number.
  */
 
-/** A conversation closes after 60 s without a new message (migration 18). */
-export const IDLE_TIMEOUT_MS = 60_000;
+/** A conversation closes after 30 min without a message (migration 35). */
+export const IDLE_TIMEOUT_MS = 1_800_000;
 
-/** Weekly Pass chats get a 3-minute idle timeout (migration 18). */
-export const PASS_IDLE_TIMEOUT_MS = 180_000;
+/** Free users can skip a chat once it is this old; pass holders skip instantly. */
+export const MIN_CHAT_MS = 10_000;
 
 /** "Say Hi" requests expire 1 minute after being sent (migration 18). */
 export const CHAT_REQUEST_TTL_MS = 60_000;

@@ -33,9 +33,6 @@ export interface MatchRow {
   status: "active" | "ended";
   created_at: string;
   ended_at: string | null;
-  /** "Keep chatting" requests; both true means no idle timeout. */
-  keep_one: boolean;
-  keep_two: boolean;
 }
 
 export interface MessageRow {
@@ -142,10 +139,6 @@ export interface ActiveMatch {
   partnerId: string;
   partnerNickname: string;
   createdAt: string;
-  /** Match creation or newest message time — drives the idle countdown. */
-  lastActivityAt: string;
-  /** 180 with a Weekly Pass on either side, otherwise 60. */
-  idleTimeoutSeconds: number;
 }
 
 /** Returned by join_random_queue(). */

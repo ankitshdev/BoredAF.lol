@@ -721,9 +721,9 @@ async function main() {
     p_match_id: qMatchRes.data,
   });
   check(
-    "free conversation idle timeout is 60s",
-    qPartner1.data?.[0]?.idle_timeout_seconds === 60 &&
-      qPartner2.data?.[0]?.idle_timeout_seconds === 60 &&
+    "free conversation has no reply timer (30 min cap)",
+    qPartner1.data?.[0]?.idle_timeout_seconds === 1800 &&
+      qPartner2.data?.[0]?.idle_timeout_seconds === 1800 &&
       qPartner1.data?.[0]?.has_pass === false,
     [qPartner1.data, qPartner2.data]
   );
@@ -750,9 +750,9 @@ async function main() {
     p_match_id: pMatchRes.data,
   });
   check(
-    "pass conversation idle timeout is 180s and partner shows pass look",
-    pPartner.data?.[0]?.idle_timeout_seconds === 180 &&
-      u1Partner.data?.[0]?.idle_timeout_seconds === 180 &&
+    "pass conversation has the same cap and partner shows pass look",
+    pPartner.data?.[0]?.idle_timeout_seconds === 1800 &&
+      u1Partner.data?.[0]?.idle_timeout_seconds === 1800 &&
       u1Partner.data?.[0]?.has_pass === true &&
       u1Partner.data?.[0]?.avatar_frame === "crown" &&
       u1Partner.data?.[0]?.pin_color === "lilac",
@@ -841,12 +841,42 @@ async function main() {
     p_match_id: pMatchRes.data,
   });
   check(
-    "expired pass returns active chat to 60s timeout",
-    u1PartnerAfter.data?.[0]?.idle_timeout_seconds === 60 &&
+    "expired pass drops the pass look in an active chat",
+    u1PartnerAfter.data?.[0]?.idle_timeout_seconds === 1800 &&
       u1PartnerAfter.data?.[0]?.has_pass === false &&
       u1PartnerAfter.data?.[0]?.avatar_frame === "none",
     u1PartnerAfter.data
   );
+
+  console.log("\n8b. Closing chats");
+  // Nobody left over from earlier sections may take these matches.
+  await rest(SERVICE, "DELETE", "/rest/v1/match_queue?user_id=not.is.null");
+  const c1 = await newUser("Close1");
+  const c2 = await newUser("Close2");
+  const c3 = await newUser("Close3");
+  await rest(SERVICE, "POST", "/rest/v1/match_queue", { user_id: c2.id });
+  const closeJoin = await rpc(c3.token, "join_random_queue");
+  const closeMatch = (await rest(c3.token, "GET", `/rest/v1/matches?id=eq.${closeJoin.data?.match_id}`)).data?.[0];
+  const setMatchAge = (mins) =>
+    rest(SERVICE, "PATCH", `/rest/v1/matches?id=eq.${closeMatch?.id}`, { created_at: new Date(Date.now() - mins * 60_000).toISOString() });
+  const matchStatus = async () =>
+    (await rest(c3.token, "GET", `/rest/v1/matches?select=status&id=eq.${closeMatch?.id}`)).data?.[0]?.status;
+  await setMatchAge(5);
+  await rpc(c2.token, "heartbeat");
+  await rpc(c3.token, "heartbeat");
+  check("5 quiet minutes keep the chat open", (await matchStatus()) === "active");
+  await rest(SERVICE, "PATCH", `/rest/v1/sessions?user_id=eq.${c2.id}`, { last_seen_at: new Date(Date.now() - 100_000).toISOString() });
+  await rpc(c3.token, "heartbeat");
+  check("partner offline for 90 s closes the chat", (await matchStatus()) === "ended");
+  await rpc(c2.token, "heartbeat");
+  const again = await rpc(c1.token, "join_random_queue");
+  check("lone waiter stays queued", again.data?.matched === false, again.data);
+  const quiet = await rpc(c3.token, "join_random_queue");
+  const quietId = quiet.data?.match_id;
+  await rest(SERVICE, "PATCH", `/rest/v1/matches?id=eq.${quietId}`, { created_at: new Date(Date.now() - 31 * 60_000).toISOString() });
+  await rpc(c3.token, "heartbeat");
+  const quietRow = (await rest(c3.token, "GET", `/rest/v1/matches?select=status&id=eq.${quietId}`)).data?.[0];
+  check("31 quiet minutes close the chat", quietRow?.status === "ended", quietRow);
 
   console.log("\n9. Admin dashboard");
   const adm = await newUser("Admin");

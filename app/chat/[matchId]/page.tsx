@@ -13,10 +13,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Crown,
   Dices,
   Flag,
-  Infinity as InfinityIcon,
   MoreVertical,
   SendHorizonal,
   SkipForward,
@@ -36,12 +34,11 @@ import { isQuickSticker, stickersForPack } from "@/lib/stickers";
 import { randomIcebreaker } from "@/lib/icebreakers";
 import {
   IDLE_TIMEOUT_MS,
+  MIN_CHAT_MS,
   TYPING_THROTTLE_MS,
   TYPING_TIMEOUT_MS,
 } from "@/lib/constants";
 import type { AvatarFrame, Gender, MatchRow, MessageRow } from "@/lib/types";
-import { LEGAL } from "@/lib/legal";
-import { AuthDialog } from "@/components/auth-dialog";
 import {
   Button,
   ErrorState,
@@ -140,7 +137,6 @@ function ChatConversation() {
     lng: number | null;
     hasPass: boolean;
     avatarFrame: AvatarFrame;
-    idleTimeoutSeconds: number;
     distanceM: number | null;
     gender: Gender | null;
   } | null>(null);
@@ -178,29 +174,16 @@ function ChatConversation() {
   const [reportDetails, setReportDetails] = useState("");
   const [reportAlsoBlock, setReportAlsoBlock] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
 
   const channelRef = useRef<RealtimeChannel | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSentRef = useRef(0);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const idleEndTriggeredRef = useRef(false);
+  const openedAtRef = useRef(0);
 
   const ended = match?.status === "ended";
-  const iAmOne = match?.user_one === userId;
-  const iWantKeep = match ? (iAmOne ? match.keep_one : match.keep_two) : false;
-  const theyWantKeep = match ? (iAmOne ? match.keep_two : match.keep_one) : false;
-  const kept = iWantKeep && theyWantKeep;
-  const idleTimeoutSeconds =
-    partner && partner.idleTimeoutSeconds > 0
-      ? partner.idleTimeoutSeconds
-      : 60;
-  const idleTimeoutMs = idleTimeoutSeconds * 1000;
-
-  // Idle deadline: the conversation closes after the idle timeout
-  // (3 min if either participant has a Weekly Pass, otherwise 60 s)
-  // since the last activity, and resets on every message.
+  // The server closes chats after 30 quiet minutes, or when someone goes offline.
   let lastActivityMs = 0;
   if (match) {
     lastActivityMs = new Date(match.created_at).getTime();
@@ -209,36 +192,11 @@ function ChatConversation() {
       if (t > lastActivityMs) lastActivityMs = t;
     }
   }
-  const idleRemainingMs =
-    match && !ended ? lastActivityMs + idleTimeoutMs - now : 0;
   const endedByIdle =
     ended && match?.ended_at
       ? new Date(match.ended_at).getTime() - lastActivityMs >=
-        idleTimeoutMs - 5_000
+        IDLE_TIMEOUT_MS - 5_000
       : false;
-
-  // Tick the countdown.
-  useEffect(() => {
-    if (ended) return;
-    const interval = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(interval);
-  }, [ended]);
-
-  // Countdown hit zero: close the conversation once (server sweep is
-  // the backstop if this client is gone).
-  useEffect(() => {
-    if (!match || ended || kept || idleEndTriggeredRef.current) return;
-    if (idleRemainingMs > 0) return;
-    idleEndTriggeredRef.current = true;
-    const supabase = getSupabase();
-    void supabase.rpc("end_conversation", { p_match_id: matchId }).then(() => {
-      setMatch((current) =>
-        current
-          ? { ...current, status: "ended", ended_at: new Date().toISOString() }
-          : current
-      );
-    });
-  }, [match, ended, kept, idleRemainingMs, matchId]);
 
   useEffect(() => {
     if (status === "needs-setup") router.replace("/");
@@ -309,7 +267,6 @@ function ChatConversation() {
             lng: number | null;
             has_pass?: boolean;
             avatar_frame?: AvatarFrame;
-            idle_timeout_seconds?: number;
             distance_m?: number | null;
             gender?: Gender | null;
           }> | null
@@ -329,13 +286,9 @@ function ChatConversation() {
             typeof partnerRow?.distance_m === "number"
               ? partnerRow.distance_m
               : null,
-          idleTimeoutSeconds:
-            typeof partnerRow?.idle_timeout_seconds === "number" &&
-            partnerRow.idle_timeout_seconds > 0
-              ? partnerRow.idle_timeout_seconds
-              : 60,
         });
         setMessages((msgRows ?? []) as MessageRow[]);
+        openedAtRef.current = Date.now();
         setLoadState("ready");
       } catch (error) {
         if (!cancelled) {
@@ -405,8 +358,6 @@ function ChatConversation() {
                   ...current,
                   status: updated.status,
                   ended_at: updated.ended_at,
-                  keep_one: updated.keep_one,
-                  keep_two: updated.keep_two,
                 }
               : current
           );
@@ -514,26 +465,6 @@ function ChatConversation() {
     const question = randomIcebreaker(lastIcebreakerRef.current);
     lastIcebreakerRef.current = question;
     await sendContent(question, false);
-  };
-
-  // Keep chatting is a Weekly Pass perk: either person's pass unlocks it.
-  const [passPromptOpen, setPassPromptOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const keepChatting = async () => {
-    if (!match || iWantKeep) return;
-    if (!pass?.active && !partner?.hasPass) {
-      setPassPromptOpen(true);
-      return;
-    }
-    setMatch((current) =>
-      current
-        ? { ...current, [iAmOne ? "keep_one" : "keep_two"]: true }
-        : current
-    );
-    const { error } = await getSupabase().rpc("request_keep_chatting", {
-      p_match_id: matchId,
-    });
-    if (error) toast(friendlyError(error), "error");
   };
 
   // Keep the view pinned to the newest message.
@@ -659,6 +590,15 @@ function ChatConversation() {
   const skipConversation = async () => {
     if (busy) return;
     if (ended) return router.replace("/random");
+    // Either clock may count: the server's start time, or how long it has been
+    // open here in case this device's clock is wrong.
+    const age =
+      Date.now() -
+      Math.min(match ? Date.parse(match.created_at) : 0, openedAtRef.current);
+    if (!pass?.active && age < MIN_CHAT_MS) {
+      toast("Take 10 seconds to get to know each other. Start with a hi 👋");
+      return;
+    }
     setBusy(true);
     if (await endConversation()) router.replace("/random");
     else setBusy(false);
@@ -884,65 +824,12 @@ function ChatConversation() {
         </div>
       )}
 
-      {!ended && kept && (
-        <div className="flex items-center justify-center gap-1.5 border-b-2 border-ink/10 bg-mint/30 px-4 py-1.5 text-[11px] font-bold text-ink">
-          <InfinityIcon size={14} />
-          Kept open: closes only after 30 min without a message.
-        </div>
-      )}
-
-      {/* Idle countdown: closes after the active idle timeout. */}
-      {!ended && !kept && (
-        <div className="border-b-2 border-ink/10 bg-cream px-4 py-1.5">
-          <div className="mx-auto flex w-full items-center gap-2.5">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-ink/15 bg-white">
-              <div
-                className="h-full rounded-full bg-coral transition-[width] duration-500 ease-linear"
-                style={{
-                  width: `${Math.max(
-                    0,
-                    Math.min(100, (idleRemainingMs / idleTimeoutMs) * 100)
-                  )}%`,
-                }}
-              />
-            </div>
-            {idleTimeoutMs > IDLE_TIMEOUT_MS && (
-              <span className="shrink-0 rounded-md border border-ink/20 bg-butter px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-ink">
-                Pass · {Math.round(idleTimeoutMs / 60_000)} min
-              </span>
-            )}
-            <span className="shrink-0 text-[11px] font-bold text-ink-soft">
-              closes in {Math.max(0, Math.ceil(idleRemainingMs / 1000))}s
-              <span className="hidden sm:inline"> without a reply</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => void keepChatting()}
-              disabled={iWantKeep}
-              className={
-                "flex shrink-0 items-center gap-1 rounded-lg border-2 border-ink px-2 py-0.5 text-[11px] font-bold text-ink shadow-lift transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:shadow-none " +
-                (theyWantKeep ? "animate-pulse bg-mint" : "bg-white") +
-                (iWantKeep ? " opacity-70" : "")
-              }
-            >
-              <InfinityIcon size={12} />
-              {iWantKeep
-                ? "Waiting for them"
-                : theyWantKeep
-                  ? "They want to keep chatting"
-                  : "Keep chatting"}
-            </button>
-          </div>
-        </div>
-      )}
-
       {ended ? (
         <EndedView
           matchId={matchId}
           partnerName={partner?.nickname ?? "them"}
           matchType={match?.match_type ?? "nearby"}
           idle={endedByIdle}
-          idleTimeoutSeconds={idleTimeoutSeconds}
         />
       ) : (
         <>
@@ -985,7 +872,7 @@ function ChatConversation() {
                         (sticker
                           ? "py-0.5"
                           : "rounded-2xl border-2 border-ink px-3.5 py-2 " +
-                            (mine ? "rounded-br-md bg-coral" : "rounded-bl-md bg-paper"))
+                            (mine ? "rounded-br-md bg-[#bff3d4]" : "rounded-bl-md bg-paper"))
                       }
                     >
                       <p
@@ -1085,19 +972,6 @@ function ChatConversation() {
             </Button>
           </form>
         </>
-      )}
-
-      {passPromptOpen && (
-        <KeepChattingPassPrompt
-          onClose={() => setPassPromptOpen(false)}
-          onGetPass={() => {
-            setPassPromptOpen(false);
-            setAccountOpen(true);
-          }}
-        />
-      )}
-      {accountOpen && (
-        <AuthDialog open onClose={() => setAccountOpen(false)} />
       )}
 
       {/* Block confirmation */}
@@ -1230,58 +1104,16 @@ function MenuItem({
   );
 }
 
-/** Weekly Pass upsell for Keep chatting; closes itself after 5 s so the chat's own timer isn't wasted. */
-function KeepChattingPassPrompt({
-  onClose,
-  onGetPass,
-}: {
-  onClose: () => void;
-  onGetPass: () => void;
-}) {
-  const [left, setLeft] = useState(5);
-  useEffect(() => {
-    const t = window.setInterval(() => setLeft((n) => n - 1), 1000);
-    return () => window.clearInterval(t);
-  }, []);
-  useEffect(() => {
-    if (left <= 0) onClose();
-  }, [left, onClose]);
-  return (
-    <Modal open onClose={onClose} title="Keep chatting with Weekly Pass">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-butter text-ink shadow-lift">
-            <Crown size={18} />
-          </span>
-          <p className="text-pretty text-sm leading-relaxed text-ink-soft">
-            If either of you has a Weekly Pass, you can both agree to keep the
-            chat open with no timer. {LEGAL.passPrice} for 7 days, one-time.
-          </p>
-        </div>
-        <Button onClick={onGetPass}>
-          <Crown size={15} />
-          Get Weekly Pass
-        </Button>
-        <p className="text-center text-xs font-medium text-ink-soft" aria-live="polite">
-          Closes in {Math.max(0, left)}s
-        </p>
-      </div>
-    </Modal>
-  );
-}
-
 function EndedView({
   matchId,
   partnerName,
   matchType,
   idle,
-  idleTimeoutSeconds = 60,
 }: {
   matchId: string;
   partnerName: string;
   matchType: "nearby" | "random";
   idle?: boolean;
-  idleTimeoutSeconds?: number;
 }) {
   const router = useRouter();
   // Auto-join Random (5s after a random or quiet chat, 30s after a nearby one) unless the user picks something else.
@@ -1304,9 +1136,6 @@ function EndedView({
     setRated(up);
     void getSupabase().rpc("rate_chat", { p_match_id: matchId, p_up: up }).then(() => {});
   };
-  const idleMinutes = Math.max(1, Math.round(idleTimeoutSeconds / 60));
-  const idleLabel =
-    idleMinutes === 1 ? "a minute" : `${idleMinutes} minutes`;
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-lilac text-ink shadow-pop">
@@ -1317,7 +1146,7 @@ function EndedView({
       </h2>
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-ink-soft">
         {idle
-          ? `It closed after ${idleLabel} without a reply. Find someone new whenever you like.`
+          ? "It closed after 30 minutes without a message. Find someone new whenever you like."
           : "Thanks for keeping it friendly. Find someone new whenever you like."}
       </p>
       <div className="mt-5 flex items-center gap-2">

@@ -124,7 +124,7 @@ export default function RandomChatPage() {
             Yes, and unlimited. An optional{" "}
             <A href="/pricing">Weekly Pass</A> ({LEGAL.passPrice}, one-time, 7
             days, no auto-renewal) gives you priority when several people are
-            waiting, plus 3 minutes before a quiet chat closes instead of 60
+            waiting, and lets you skip a chat right away instead of after 10
             seconds.
           </p>
           <h3>Do I need an account?</h3>

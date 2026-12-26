@@ -100,7 +100,7 @@ function PassReturnContent() {
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
               Your 7-day pass is live{expiresLabel ? ` until ${expiresLabel}` : ""}.
-              Enjoy 100 km reach, Region hop, double Say Hi limits, longer chats
+              Enjoy 100 km reach, Region hop, double Say Hi limits, instant skip
               and cosmetics.
             </p>
             <Link href="/home" className="mt-4 block">

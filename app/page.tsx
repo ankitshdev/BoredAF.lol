@@ -62,7 +62,7 @@ const STEPS = [
   },
   {
     title: "Just talk",
-    body: "Anonymous text chat. Skip whenever you like; chats close on their own when they go quiet.",
+    body: "Anonymous text chat. Not your vibe? Skip to someone new after 10 seconds.",
     accent: "bg-lilac",
   },
 ] as const;
@@ -70,7 +70,7 @@ const STEPS = [
 const FAQ = [
   {
     q: "Is BoredAF.lol free?",
-    a: `Yes. Chatting is free. An optional Weekly Pass (${LEGAL.passPrice}, one-time, 7 days, no auto-renewal) adds 100 km reach, Region hop and longer chats.`,
+    a: `Yes. Chatting is free. An optional Weekly Pass (${LEGAL.passPrice}, one-time, 7 days, no auto-renewal) adds 100 km reach, Region hop and instant skip.`,
   },
   {
     q: "Do I need to sign up?",

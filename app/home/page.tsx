@@ -21,7 +21,7 @@ import { LEGAL } from "@/lib/legal";
 import { getSupabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
 import { randomNickname } from "@/lib/nickname";
-import { IDLE_TIMEOUT_MS, ROSTER_POLL_INTERVAL_MS } from "@/lib/constants";
+import { ROSTER_POLL_INTERVAL_MS } from "@/lib/constants";
 import {
   Button,
   ErrorState,
@@ -56,41 +56,16 @@ export default function HomePage() {
   const LIVE_THRESHOLD = 10;
   const [fakeOnline, setFakeOnline] = useState(0);
 
-  // Live 60s idle countdown for the active-conversation shortcut.
-  // Starts at 0 so the prerender never evaluates Date.now(); the effect
-  // fills the real clock as soon as the match is known.
-  const [now, setNow] = useState(0);
+  // Drop the "return to chat" shortcut soon after that chat closes.
+  const activeMatchId = activeMatch?.id;
   useEffect(() => {
-    if (!activeMatch) return;
-    const first = window.setTimeout(() => setNow(Date.now()), 0);
-    const handle = window.setInterval(() => setNow(Date.now()), 500);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(handle);
-    };
-  }, [activeMatch]);
-  const idleTimeoutMs =
-    activeMatch && activeMatch.idleTimeoutSeconds > 0
-      ? activeMatch.idleTimeoutSeconds * 1000
-      : IDLE_TIMEOUT_MS;
-  const idleDeadlineMs = activeMatch
-    ? new Date(activeMatch.lastActivityAt).getTime() + idleTimeoutMs
-    : 0;
-  const idleRemainingMs =
-    activeMatch && now > 0 ? Math.max(0, idleDeadlineMs - now) : idleTimeoutMs;
-  const idleSecondsLeft = Math.ceil(idleRemainingMs / 1000);
-  const idlePctLeft = Math.min(100, (idleRemainingMs / idleTimeoutMs) * 100);
-
-  // When the countdown reaches zero, ask the server to sweep the idle
-  // conversation so the shortcut disappears once it has really ended.
-  useEffect(() => {
-    if (!activeMatch || idleRemainingMs > 0) return;
-    const handle = window.setTimeout(
+    if (!activeMatchId) return;
+    const handle = window.setInterval(
       () => void refreshActiveMatch(),
-      2500
+      ROSTER_POLL_INTERVAL_MS
     );
-    return () => window.clearTimeout(handle);
-  }, [activeMatch, idleRemainingMs, refreshActiveMatch]);
+    return () => window.clearInterval(handle);
+  }, [activeMatchId, refreshActiveMatch]);
 
   useEffect(() => {
     if (status === "needs-setup") router.replace("/");
@@ -256,7 +231,7 @@ export default function HomePage() {
       {activeMatch && (
         <button
           onClick={() => router.push(`/chat/${activeMatch.id}`)}
-          className="relative mt-6 flex w-full items-center gap-3 overflow-hidden rounded-3xl border-2 border-ink bg-[#ffd9c9] p-3.5 pb-5 text-left shadow-pop transition-all duration-150 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
+          className="relative mt-6 flex w-full items-center gap-3 overflow-hidden rounded-3xl border-2 border-ink bg-[#ffd9c9] p-3.5 text-left shadow-pop transition-all duration-150 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper text-ink shadow-lift">
             <MessageCircle size={18} />
@@ -264,24 +239,12 @@ export default function HomePage() {
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink/60">
               Conversation in progress
-              <span className="normal-case tracking-normal">
-                · closes in {idleSecondsLeft}s
-              </span>
             </span>
             <span className="block truncate text-sm font-extrabold text-ink">
               Return to chat with {activeMatch.partnerNickname}
             </span>
           </span>
           <ArrowRight size={18} className="shrink-0 text-ink" />
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-2 border-t-2 border-ink/10 bg-paper/70"
-          >
-            <span
-              className="block h-full bg-coral transition-[width] duration-500 ease-linear"
-              style={{ width: `${idlePctLeft}%` }}
-            />
-          </span>
         </button>
       )}
 
@@ -363,7 +326,7 @@ export default function HomePage() {
                 </span>
               </span>
               <span className="block text-pretty text-xs leading-snug text-ink-soft">
-                7 days of 100 km reach, 2× Say Hi and longer chats. One-time, no auto-renewal.
+                7 days of 100 km reach, 2× Say Hi and instant skip. One-time, no auto-renewal.
               </span>
             </span>
             <ArrowRight
