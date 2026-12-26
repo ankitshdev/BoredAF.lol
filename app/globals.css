@@ -131,6 +131,27 @@ h3 {
   height: 100%;
 }
 
+.nearby-pin__status {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid #201a2b;
+  border-radius: 9999px;
+  background: var(--color-mint);
+  pointer-events: none;
+}
+
+.nearby-pin__status--busy {
+  background: var(--color-amber-400);
+}
+
+/* No green "available" pulse on someone who is in a chat. */
+.nearby-pin:not(.nearby-pin--selected):has(.nearby-pin__status--busy)::before {
+  display: none;
+}
+
 .nearby-pin:hover {
   translate: 0 -3px;
   scale: 1.05;

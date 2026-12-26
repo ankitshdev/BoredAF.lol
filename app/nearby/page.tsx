@@ -84,7 +84,7 @@ export default function NearbyPage() {
   const passActive = pass?.active === true;
   const radii: readonly number[] = passActive ? PASS_RADII : FREE_RADII;
 
-  const [radius, setRadius] = useState<number>(FREE_RADII[0]);
+  const [radius, setRadius] = useState<number>(FREE_RADII[FREE_RADII.length - 1]);
   const [hop, setHop] = useState<HopRegion | null>(null);
   const [hopOpen, setHopOpen] = useState(false);
   // Where the map is pointed right now, for "Hop to this spot".
@@ -847,6 +847,7 @@ export default function NearbyPage() {
                       />
                       <span className="min-w-0">
                         <span className="flex items-center gap-1">
+                          <StatusDot online={user.available} busy={!user.available} />
                           <span className="truncate text-sm font-bold text-ink">
                             {user.nickname}
                           </span>
@@ -855,7 +856,7 @@ export default function NearbyPage() {
                         <span className="block truncate text-xs font-medium text-ink-soft">
                           {waiting[user.user_id]
                             ? "Waiting for reply…"
-                            : `~${formatDistance(user.distance_m)}`}
+                            : `${user.available ? "" : "Busy · "}~${formatDistance(user.distance_m)}`}
                           <PersonRegion
                             region={user}
                             coords={user}
@@ -959,12 +960,16 @@ export default function NearbyPage() {
                         selected.available ||
                         selected.user_id === activeMatch?.partnerId
                       }
+                      busy={
+                        !selected.available &&
+                        selected.user_id !== activeMatch?.partnerId
+                      }
                     />
                     {selected.user_id === activeMatch?.partnerId
                       ? "In a chat with you"
                       : selected.available
                         ? "Available now"
-                        : "In a chat right now"}
+                        : "In a chat"}
                   </span>
                   <span className="text-ink/20">·</span>
                   <span className="font-medium">
@@ -987,17 +992,12 @@ export default function NearbyPage() {
               </button>
             </div>
 
-            <p className="mt-2.5 text-xs text-ink-soft/80">
-              Approximate area on the map — their exact location stays private.
-            </p>
-
             {!selected.available &&
               !waiting[selected.user_id] &&
               selected.user_id !== activeMatch?.partnerId && (
                 <p className="mt-2.5 rounded-xl border-2 border-dashed border-ink/20 bg-butter/30 px-3 py-2 text-xs leading-relaxed text-ink-soft">
-                  They&apos;re talking to someone else right now. You can still
-                  say hi — it lands in their request queue and goes away after{" "}
-                  {passActive ? "5 minutes" : "1 minute"} without a reply.
+                  You can still say hi. It waits{" "}
+                  {passActive ? "5 minutes" : "1 minute"} for a reply.
                 </p>
               )}
             {selected.user_id === activeMatch?.partnerId && (

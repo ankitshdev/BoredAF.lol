@@ -11,6 +11,7 @@ import {
   type StyleSpecification,
 } from "maplibre-gl";
 import type { NearbyUser } from "@/lib/types";
+import { StatusDot } from "@/components/ui";
 import { avatarSvg } from "@/lib/avatar";
 import { Avatar } from "@/components/avatar";
 import { formatDistance } from "@/lib/format";
@@ -433,7 +434,7 @@ function createUserPin(
   btn.style.setProperty("--pin-delay", `-${hashCode(user.user_id) % 3200}ms`);
   btn.setAttribute(
     "aria-label",
-    `${user.nickname}${user.has_pass ? " (Weekly Pass)" : ""}, about ${formatDistance(user.distance_m)} away`
+    `${user.nickname}${user.has_pass ? " (Weekly Pass)" : ""}, about ${formatDistance(user.distance_m)} away, ${user.available ? "free" : "in a chat"}`
   );
 
   const label = document.createElement("span");
@@ -458,7 +459,11 @@ function createUserPin(
   avatar.className = "nearby-pin__avatar";
   avatar.innerHTML = avatarSvg(user.user_id, user.avatar_frame ?? "none");
 
-  btn.append(label, avatar);
+  const dot = document.createElement("span");
+  dot.className =
+    "nearby-pin__status" + (user.available ? "" : " nearby-pin__status--busy");
+
+  btn.append(label, avatar, dot);
   btn.addEventListener("click", (event) => {
     event.stopPropagation();
     onSelect(user);
@@ -930,8 +935,9 @@ export default function NearbyMap({
                         <span className="ml-1 text-coral" title="Weekly Pass">★</span>
                       )}
                     </span>
-                    <span className="shrink-0 text-xs text-ink-soft">
-                      ~{formatDistance(user.distance_m)}
+                    <span className="flex shrink-0 items-center gap-1 text-xs text-ink-soft">
+                      <StatusDot online={user.available} busy={!user.available} />
+                      {user.available ? "" : "Busy · "}~{formatDistance(user.distance_m)}
                     </span>
                   </button>
                 </li>

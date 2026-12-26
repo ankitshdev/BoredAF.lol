@@ -101,12 +101,12 @@ export function Toggle({
   );
 }
 
-export function StatusDot({ online }: { online: boolean }) {
+export function StatusDot({ online, busy }: { online: boolean; busy?: boolean }) {
   return (
     <span
       className={
         "inline-block h-2 w-2 rounded-full border border-ink " +
-        (online ? "bg-mint" : "bg-neutral-300")
+        (online ? "bg-mint" : busy ? "bg-amber-400" : "bg-neutral-300")
       }
     />
   );
