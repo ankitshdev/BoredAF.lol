@@ -1,9 +1,12 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+import staticAssetsIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
 
 /**
- * All app data is fetched client-side from Supabase, so there is no
- * server-side ISR / data cache to persist. The default (in-memory)
- * incremental cache is enough; add an R2 bucket + r2IncrementalCache
- * here if server-rendered caching is introduced later.
+ * Serve prerendered pages straight from the build output instead of rendering
+ * them again on every request, which ran past the Worker CPU limit.
+ * Read-only cache: switch to R2 before adding `revalidate` anywhere.
  */
-export default defineCloudflareConfig({});
+export default defineCloudflareConfig({
+  incrementalCache: staticAssetsIncrementalCache,
+  enableCacheInterception: true,
+});

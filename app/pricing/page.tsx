@@ -57,7 +57,7 @@ export default function PricingPage() {
         <p className="font-display text-sm font-extrabold uppercase tracking-wide text-ink">
           Weekly Pass
         </p>
-        <p className="mt-1 font-display text-4xl font-extrabold tracking-tight text-ink">
+        <p className="mt-1 font-display text-3xl font-extrabold tracking-tight text-ink">
           {LEGAL.passPrice}
           <span className="ml-2 text-base font-bold text-ink-soft">one-time</span>
         </p>
