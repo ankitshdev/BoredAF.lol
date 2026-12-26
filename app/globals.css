@@ -152,6 +152,20 @@ h3 {
   display: none;
 }
 
+/* Sponsor strip: each new sponsor slides up into place. */
+@media (prefers-reduced-motion: no-preference) {
+  .sponsor-in {
+    animation: sponsor-in 400ms ease-out;
+  }
+}
+
+@keyframes sponsor-in {
+  from {
+    opacity: 0;
+    translate: 0 60%;
+  }
+}
+
 .nearby-pin:hover {
   translate: 0 -3px;
   scale: 1.05;

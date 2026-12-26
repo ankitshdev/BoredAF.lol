@@ -12,6 +12,7 @@ import { useParams, useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   ArrowLeft,
+  ArrowUpRight,
   Crown,
   Dices,
   Flag,
@@ -48,6 +49,51 @@ import {
   Spinner,
   StatusDot,
 } from "@/components/ui";
+
+const SPONSORS = [
+  { href: "https://startups.town", name: "Startups.Town", icon: "/sponsors/startups-town.svg", tagline: "Launch & Discover Startups in a 3D Directory" },
+  { href: "https://rarejobs.works", name: "RareJobs.works", icon: "/sponsors/rarejobs.svg", tagline: "196,000+ Remote, Startup & Visa Sponsorship Jobs" },
+];
+
+/** One sponsor at a time, switching every 5 s; hover or focus holds it still. */
+function Sponsored() {
+  const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held) return;
+    const t = window.setInterval(() => setIndex((i) => (i + 1) % SPONSORS.length), 5000);
+    return () => window.clearInterval(t);
+  }, [held]);
+  const sponsor = SPONSORS[index];
+  return (
+    <aside
+      aria-label="Sponsored"
+      className="flex shrink-0 items-center justify-start gap-2 overflow-hidden border-b-2 border-ink/10 bg-butter/40 px-3 text-[11px] text-ink-soft"
+    >
+      <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide">Ad</span>
+      <a
+        key={sponsor.href}
+        href={sponsor.href}
+        target="_blank"
+        rel="sponsored noopener"
+        onMouseEnter={() => setHeld(true)}
+        onMouseLeave={() => setHeld(false)}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
+        className="sponsor-in flex min-w-0 items-center gap-1.5 py-1.5"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG */}
+        <img src={sponsor.icon} alt="" width={16} height={16} className="h-4 w-4 shrink-0 rounded" />
+        {/* Phones: name above tagline, which wraps; wider screens: one line. */}
+        <span className="flex min-w-0 flex-col leading-tight sm:flex-row sm:gap-1.5">
+          <span className="shrink-0 font-bold text-ink">{sponsor.name}</span>
+          <span>{sponsor.tagline}</span>
+        </span>
+        <ArrowUpRight size={12} className="shrink-0" aria-hidden="true" />
+      </a>
+    </aside>
+  );
+}
 
 const REPORT_REASONS = [
   "Spam or scam",
@@ -696,6 +742,9 @@ function ChatConversation() {
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-2xl flex-col">
+      {/* Own sites; hidden for pass holders, and until the pass status is known. */}
+      {pass?.active === false && <Sponsored />}
+
       {/* Header */}
       <header className="relative z-30 flex items-center gap-2 border-b-2 border-ink bg-paper/95 px-3 py-2.5 backdrop-blur">
         <button
