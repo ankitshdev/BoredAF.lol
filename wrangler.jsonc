@@ -20,6 +20,10 @@
       "service": "boredaf"
     }
   ],
+  // Stop a runaway request early (normal ones peak around 600 ms).
+  "limits": {
+    "cpu_ms": 2000
+  },
   "observability": {
     "enabled": true
   }
