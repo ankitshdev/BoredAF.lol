@@ -40,6 +40,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Android: shrink the page when the keyboard opens (iPhone: see the chat page).
+  interactiveWidget: "resizes-content",
   themeColor: "#fff7ec",
 };
 

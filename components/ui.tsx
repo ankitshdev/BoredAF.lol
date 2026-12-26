@@ -105,7 +105,7 @@ export function StatusDot({ online, busy }: { online: boolean; busy?: boolean })
   return (
     <span
       className={
-        "inline-block h-2 w-2 rounded-full border border-ink " +
+        "inline-block h-2 w-2 shrink-0 rounded-full border border-ink " +
         (online ? "bg-mint" : busy ? "bg-amber-400" : "bg-neutral-300")
       }
     />

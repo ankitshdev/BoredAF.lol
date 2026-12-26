@@ -68,7 +68,7 @@ function Sponsored() {
   return (
     <aside
       aria-label="Sponsored"
-      className="flex shrink-0 items-center justify-start gap-2 overflow-hidden border-b-2 border-ink/10 bg-butter/40 px-3 text-[11px] text-ink-soft"
+      className="flex shrink-0 items-center justify-start gap-2 overflow-hidden max-sm:group-has-[input:focus]/chat:hidden border-b-2 border-ink/10 bg-butter/40 px-3 text-[11px] text-ink-soft"
     >
       <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide">Ad</span>
       <a
@@ -184,6 +184,7 @@ function ChatConversation() {
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSentRef = useRef(0);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const idleEndTriggeredRef = useRef(false);
 
   const ended = match?.status === "ended";
@@ -540,6 +541,25 @@ function ChatConversation() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, partnerTyping, ended]);
 
+  // iPhone keyboards cover the page instead of shrinking it: size the chat to
+  // the visible area so the header stays on screen. Pinch zoom is left alone.
+  const [visibleHeight, setVisibleHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const fit = () => {
+      if (viewport.scale <= 1.01) setVisibleHeight(viewport.height);
+    };
+    viewport.addEventListener("resize", fit);
+    return () => viewport.removeEventListener("resize", fit);
+  }, []);
+  // Once resized while typing, keep the header and the newest message in view.
+  useEffect(() => {
+    if (!inputRef.current || document.activeElement !== inputRef.current) return;
+    window.scrollTo(0, 0);
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [visibleHeight]);
+
   const onDraftChange = (value: string) => {
     setDraft(value);
     const now = Date.now();
@@ -741,7 +761,10 @@ function ChatConversation() {
   }
 
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-2xl flex-col">
+    <main
+      className="group/chat mx-auto flex h-dvh w-full max-w-2xl flex-col"
+      style={visibleHeight ? { height: visibleHeight } : undefined}
+    >
       {/* Own sites; hidden for pass holders, and until the pass status is known. */}
       {pass?.active === false && <Sponsored />}
 
@@ -768,10 +791,10 @@ function ChatConversation() {
             </h1>
             {partner?.hasPass && <PassBadge />}
           </div>
-          <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-soft">
+          <p className="flex min-w-0 items-baseline gap-1.5 text-xs font-medium text-ink-soft">
             <StatusDot online={(channelOk || !realtimeAllowed) && !ended} />
             {/* Status (only when not live), region, distance: dot-separated. */}
-            <span className="flex min-w-0 items-center [&>*+*]:before:mx-1.5 [&>*+*]:before:text-ink/20 [&>*+*]:before:content-['·']">
+            <span className="flex min-w-0 flex-wrap items-center [&>*:not(:last-child)]:after:mx-1.5 [&>*:not(:last-child)]:after:text-ink/20 [&>*:not(:last-child)]:after:content-['·']">
               {ended ? (
                 <span className="shrink-0">Conversation ended</span>
               ) : (
@@ -785,7 +808,7 @@ function ChatConversation() {
               )}
               {partner && (
                 <PersonRegion
-                  className="truncate"
+                  className="max-w-full truncate"
                   region={partner}
                   coords={
                     typeof partner.lat === "number" &&
@@ -812,7 +835,7 @@ function ChatConversation() {
             aria-label="Skip to next random chat"
           >
             <SkipForward size={14} />
-            Skip
+            <span className="max-[379px]:hidden">Skip</span>
           </button>
         )}
 
@@ -924,21 +947,29 @@ function ChatConversation() {
       ) : (
         <>
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-4">
+          <div className="flex flex-1 flex-col overflow-y-auto px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {messages.length === 0 && (
               <p className="mx-auto mt-6 w-fit rounded-2xl border-2 border-ink bg-paper px-4 py-2.5 font-display text-sm font-bold text-ink shadow-lift">
                 Say hello to {partner?.nickname ?? "them"} 👋
               </p>
             )}
-            <div className="flex flex-col gap-2">
-              {messages.map((msg) => {
+            <div className="mt-auto flex flex-col gap-1">
+              {messages.map((msg, i) => {
                 const mine = msg.sender_id === userId;
                 const sticker = isQuickSticker(msg.content);
+                const prev = messages[i - 1];
+                const next = messages[i + 1];
+                // One timestamp per run: same sender within the same minute.
+                const endsRun =
+                  next?.sender_id !== msg.sender_id ||
+                  formatTime(next.created_at) !== formatTime(msg.created_at);
                 return (
                   <div
                     key={msg.id}
                     className={
-                      "flex flex-col " + (mine ? "items-end" : "items-start")
+                      "flex flex-col " +
+                      (mine ? "items-end" : "items-start") +
+                      (prev && prev.sender_id !== msg.sender_id ? " mt-2" : "")
                     }
                   >
                     <div
@@ -948,11 +979,13 @@ function ChatConversation() {
                       }}
                       title={mine ? undefined : "Double-tap to ❤️"}
                       className={
-                        "relative max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed " +
+                        "relative max-w-[80%] text-sm leading-relaxed text-ink " +
                         (mine ? "" : "cursor-pointer select-text ") +
-                        (mine
-                          ? "rounded-br-md border-2 border-ink bg-coral text-ink"
-                          : "rounded-bl-md border-2 border-ink bg-paper text-ink")
+                        // Stickers stand on their own, without a bubble.
+                        (sticker
+                          ? "py-0.5"
+                          : "rounded-2xl border-2 border-ink px-3.5 py-2 " +
+                            (mine ? "rounded-br-md bg-lilac" : "rounded-bl-md bg-paper"))
                       }
                     >
                       <p
@@ -963,14 +996,6 @@ function ChatConversation() {
                         }
                       >
                         {msg.content}
-                      </p>
-                      <p
-                        className={
-                          "mt-0.5 text-right text-[10px] font-medium " +
-                          (mine ? "text-ink/60" : "text-ink-soft/80")
-                        }
-                      >
-                        {formatTime(msg.created_at)}
                       </p>
                       {msg.liked && (
                         <span
@@ -984,9 +1009,10 @@ function ChatConversation() {
                         </span>
                       )}
                     </div>
-                    {mine && msg.id === lastMineId && msg.read_at && (
-                      <p className="mr-1 mt-0.5 text-[10px] font-semibold text-ink-soft">
-                        Seen
+                    {endsRun && (
+                      <p className="mx-1 mt-0.5 text-[10px] font-medium text-ink-soft">
+                        {formatTime(msg.created_at)}
+                        {mine && msg.id === lastMineId && msg.read_at && " · Seen"}
                       </p>
                     )}
                   </div>
@@ -1040,12 +1066,13 @@ function ChatConversation() {
             }}
           >
             <input
+              ref={inputRef}
               value={draft}
               onChange={(e) => onDraftChange(e.target.value)}
               placeholder="Type a message…"
               maxLength={2000}
               autoComplete="off"
-              className="h-11 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-sm font-medium outline-none transition-shadow placeholder:text-ink-soft/50 focus:shadow-[3px_3px_0_0_var(--color-coral)]"
+              className="h-11 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-base font-medium outline-none transition-shadow placeholder:text-ink-soft/50 sm:text-sm focus:shadow-[3px_3px_0_0_var(--color-coral)]"
             />
             <Button
               type="submit"
