@@ -985,7 +985,7 @@ function ChatConversation() {
                         (sticker
                           ? "py-0.5"
                           : "rounded-2xl border-2 border-ink px-3.5 py-2 " +
-                            (mine ? "rounded-br-md bg-lilac" : "rounded-bl-md bg-paper"))
+                            (mine ? "rounded-br-md bg-coral" : "rounded-bl-md bg-paper"))
                       }
                     >
                       <p
