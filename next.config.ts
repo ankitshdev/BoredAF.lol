@@ -35,6 +35,22 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/setup", destination: "/", permanent: false }];
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // No other site may show this one in a frame (clickjacking).
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=()" },
+          { key: "Strict-Transport-Security", value: "max-age=2592000" },
+        ],
+      },
+    ];
+  },
   // Cache Components and Partial Prefetching are disabled because
   // @opennextjs/cloudflare does not support them on Workers yet: the
   // Worker hangs on Next's setTimeout usage and requests never respond.
